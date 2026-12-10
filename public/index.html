@@ -267,8 +267,16 @@ body.ended .app{grid-template-columns:minmax(0,1fr)}
 .drawer.on{transform:none;transition-duration:400ms}
 .dh{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
 .dh h2{margin:0;font-size:20px;line-height:28px;font-weight:600}
-.ob{padding:12px 0;border-top:1px solid var(--line);font-size:16px;line-height:24px}
-.ob b{display:block;font-weight:600;margin-bottom:4px}
+.ob{display:grid;grid-template-columns:40px 1fr;gap:4px 12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:10px}
+.ob .ic{grid-row:1/3;width:40px;height:40px;border-radius:10px;display:grid;place-items:center;background:var(--cobz);color:var(--cob)}
+.ob .ic.r{background:var(--redz);color:var(--red)}
+.ob .ic svg{width:22px;height:22px}
+.ob .oq{font-size:14px;line-height:20px;color:var(--mute);align-self:center}
+.ob .oa{grid-column:2;display:flex;flex-direction:column;gap:6px}
+.ob .oa q{quotes:none;font-size:17px;line-height:25px;font-weight:600;color:var(--ink);border-left:3px solid var(--cob);padding-left:10px}
+.ob .oa q::before,.ob .oa q::after{content:none}
+.ob .oa .act{align-self:flex-start;font-size:13px;line-height:18px;color:var(--mute);background:var(--segbg);border-radius:999px;padding:2px 10px}
+.ob .oa .act::before{content:'→ '}
 .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,16px) scale(.97);filter:blur(2px);opacity:0;background:var(--ink);color:var(--bg);padding:8px 8px 8px 16px;border-radius:var(--r-md);font-size:14px;line-height:20px;display:flex;align-items:center;gap:12px;z-index:20;transition:opacity 250ms var(--ease),transform 250ms var(--ease),filter 250ms var(--ease);pointer-events:none;max-width:calc(100vw - 32px)}
 .toast.on{opacity:1;transform:translate(-50%,0);filter:none;transition-duration:350ms;pointer-events:auto}
 .toast button{border:0;background:rgba(255,255,255,.16);color:inherit;border-radius:var(--r-sm);min-height:36px;padding:4px 12px;font-weight:600}
@@ -329,9 +337,9 @@ obj:{st:1,t:'2. L\'objectif de départ… et ce qu\'il y avait derrière',b:[
  go:[{l:'Continuer',s:'3. L\'objectif aujourd\'hui',to:'now'}]},
 now:{st:2,t:'3. L\'objectif aujourd\'hui',b:[
  {t:'q',x:'« Et aujourd\'hui, ce projet-là, il est toujours d\'actualité ou ça a bougé ? »'}],
- go:[{l:'OPTION 1',s:'Le prospect dit qu\'il n\'est plus intéressé par l\'immobilier',to:'nowNo',set:{still:'NON'}},{l:'OPTION 2',s:'Encore intéressé par l\'immobilier',to:'nowYes',set:{still:'OUI'}}]},
+ go:[{l:'Plus intéressé par l\'immobilier',to:'nowNo',set:{still:'NON'}},{l:'Encore intéressé par l\'immobilier',to:'nowYes',set:{still:'OUI'}}]},
 nowNo:{st:2,t:'3. L\'objectif aujourd\'hui',b:[
- {t:'lab',x:'OPTION 1: Le prospect dit qu\'il n\'est plus intéressé par l\'immobilier'},
+ {t:'lab',x:'Le prospect dit qu\'il n\'est plus intéressé par l\'immobilier'},
  {t:'hl',x:'Creuser pour comprendre ses croyances limitantes actuelles sur l\'immobilier. On va s\'en servir ensuite pour choisir vers quelle solution on l\'oriente.'},
  {t:'rel',i:['“Ah d\'accord. Pourquoi vous n\'êtes plus intéressé par l\'immobilier?’','“Et c\'est quoi en particulier qui ne vous a pas plu”?']},
  {t:'hl',x:'Recentrer sur l\'objectif de vie'},
@@ -339,7 +347,7 @@ nowNo:{st:2,t:'3. L\'objectif aujourd\'hui',b:[
  f:[{k:'objAct',type:'chips',opts:OBJ,l:'Objectif de vie actuel (menu du Sheet)'},{k:'objActTxt',type:'text',l:'Ses mots (vont en commentaire)'}],
  go:[{l:'Continuer',s:'4. Challenges',to:'chal'}]},
 nowYes:{st:2,t:'3. L\'objectif aujourd\'hui',b:[
- {t:'lab',x:'OPTION 2: Encore intéressé par l\'immobilier'},
+ {t:'lab',x:'Encore intéressé par l\'immobilier'},
  {t:'rel',i:['“Super. C\'est quoi vos objectifs immo pour les 6 prochains mois?”','“ Et comment vous allez vous y prendre?”']}],
  f:[{k:'objAct',type:'chips',opts:OBJ,l:'Objectif de vie actuel (menu du Sheet)'},{k:'objActTxt',type:'text',l:'Ses objectifs à 6 mois (vont en commentaire)'}],
  go:[{l:'Continuer',s:'4. Challenges',to:'chal'}]},
@@ -428,7 +436,9 @@ const OBJS=[['« C\'est trop risqué. »','« C\'est quoi qui te fait peur, pré
 ['« Vous voulez encore me vendre une formation. »','« Non, je t\'appelle vraiment pour prendre des nouvelles. Je t\'envoie juste le lien d\'une vidéo gratuite, tu regardes ou pas, c\'est toi qui vois. »']];
 
 
-$('#obList').innerHTML=OBJS.map(o=>`<div class="ob"><b>${esc(o[0])}</b>${esc(o[1])}</div>`).join('');
+const OB_IC=['<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/> <path d="M12 9v4"/> <path d="M12 17h.01"/>','<rect width="20" height="12" x="2" y="6" rx="2"/> <circle cx="12" cy="12" r="2"/> <path d="M6 12h.01M18 12h.01"/>','<path d="M12 12h.01"/> <path d="M16 6V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/> <path d="M22 13a18.15 18.15 0 0 1-20 0"/> <rect width="20" height="14" x="2" y="6" rx="2"/>','<circle cx="12" cy="12" r="10"/> <path d="M12 6v6l4 2"/>','<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/> <path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>','<path d="M9 5h8.5a1 1 0 0 1 0 7h-11a1 1 0 0 0 0 7H15"/> <circle cx="18" cy="19" r="3"/> <circle cx="6" cy="5" r="3"/>','<path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/> <path d="M22 10v6"/> <path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/>'];
+// icônes Lucide (ISC). La réponse est mise en avant ; le texte est affiché tel quel, découpé sur « → ».
+$('#obList').innerHTML=OBJS.map((o,i)=>`<div class="ob"><span class="ic${i===0?' r':''}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${OB_IC[i]||''}</svg></span><span class="oq">${esc(o[0])}</span><div class="oa">${o[1].split(' → ').map(x=>/^«/.test(x)?`<q>${esc(x)}</q>`:`<span class="act">${esc(x)}</span>`).join('')}</div></div>`).join('');
 
 /* ---------- État ---------- */
 const STATUTS=['À appeler','N\'a pas décroché','Indisponible pour échanger','Numéro incorrect','Enrichi'],TABLAB=['À appeler','Pas décroché','Indisponible','N° incorrect','Enrichi'];
@@ -479,7 +489,7 @@ function render(dir){
   if(f.type==='chips'){const val=a[f.k];h+=`<div class="fld"><span class="lb">${f.l}</span><div class="chips">${f.opts.map(o=>`<button class="chip ${(f.multi?(val||[]).includes(o):val===o)?'on':''}" data-k="${f.k}" data-v="${esc(o)}" data-m="${f.multi?1:0}" aria-pressed="${f.multi?(val||[]).includes(o):val===o}">${esc(o)}</button>`).join('')}</div></div>`}
   else h+=`<div class="fld"><label for="f_${f.k}">${f.l}</label><input id="f_${f.k}" data-t="${f.k}" value="${esc(a[f.k]||'')}"></div>`});
  if(n.chk){const it=[['Envoyer email récap depuis Front',1],['⇒ penser à supprimer le fichier excel d\'estimation dans le mail récap',S.path.includes('p2C1')],['⇒ envoyer l\'adresse mail sur Slack à Manu pour désinscrire le prospect.',a.unsub==='OUI'],['Compléter le CRM (bouton ci-dessous)',1]].filter(x=>x[1]);
-  h+=`<ul class="chk">${it.map(x=>`<li><label><input type="checkbox"> ${x[0]}</label></li>`).join('')}</ul>
+  h+=`<ul class="chk">${it.map(x=>`<li><label><input type="checkbox" data-chk="${esc(x[0])}" ${(S.chk||{})[x[0]]?'checked':''}> ${x[0]}</label></li>`).join('')}</ul>
   <button class="btn" id="bSave2"><span class="t">Terminer l'appel</span><kbd style="border-color:rgba(255,255,255,.6)">S</kbd></button><p class="err-msg" id="saveErr2" role="alert"></p>`}
  if(n.go)h+=`<div class="go">${n.go.map((g,i)=>{const r=g.rec&&g.rec(a);return `<button data-i="${i}" class="${r?'rec':''}"><span>${esc(g.l)}</span>${g.s||r?`<small>${esc(g.s||'')}${r?(g.s?' · ':'')+'suggéré':''}</small>`:''}<kbd>${i+1}</kbd></button>`}).join('')}</div>`;
  const card=$('#card');card.innerHTML=h;card.className='card';
@@ -504,10 +514,11 @@ $('#card').addEventListener('click',e=>{
   b.parentNode.querySelectorAll('.chip').forEach(c=>{const on=b.dataset.m==='1'?(S.a[k]||[]).includes(c.dataset.v):S.a[k]===c.dataset.v;c.classList.toggle('on',on);c.setAttribute('aria-pressed',on)});renderSum();save();return}
  if(b.dataset.i!=null){const g=n.go[+b.dataset.i];if(g.set)Object.assign(S.a,g.set);goTo(g.to)}
 });
+$('#card').addEventListener('change',e=>{const k=e.target.dataset.chk;if(k!=null){S.chk={...(S.chk||{}),[k]:e.target.checked};renderSum();save()}});
 $('#card').addEventListener('input',e=>{const k=e.target.dataset.t;if(k){S.a[k]=e.target.value;renderSum();save()}});
 
 /* ---------- Réponses ---------- */
-const comParts=(st=S)=>{const a=st.a;return [a.issue,a.situation&&`Situation : ${a.situation}`,a.objInitTxt&&`Objectif initial : « ${a.objInitTxt} »`,a.objActTxt&&`Objectif actuel : « ${a.objActTxt} »`,a.idea&&`Idée : ${a.idea}`,a.unsub==='OUI'&&'Désinscription demandée',st.note].filter(Boolean)};
+const comParts=(st=S)=>{const a=st.a;return [a.issue,a.situation&&`Situation : ${a.situation}`,a.objInitTxt&&`Objectif initial : « ${a.objInitTxt} »`,a.objActTxt&&`Objectif actuel : « ${a.objActTxt} »`,a.idea&&`Idée : ${a.idea}`,a.unsub==='OUI'&&'Désinscription demandée',(st.chk||{})['Envoyer email récap depuis Front']&&'Email récap envoyé depuis Front',st.note].filter(Boolean)};
 function newCom(st=S){return [`Appel le ${today()}`,...comParts(st)].join('. ')}
 function cols(prev,st=S,c0){const a=st.a,c=c0||contact()||{};if(prev==null&&st.written!=null)prev=st.base;
  return [['Client a investi ?',a.invest||''],['A acheté un immeuble ?',a.immeuble||''],['Objectif de vie initial',a.objInit||''],['Objectif de vie actuel',a.objAct||''],['Challenges actuels',chalTxt(a)],['Solution mise en avant',a.solution||''],['Commentaires',[prev!=null?prev:c.comment,newCom(st)].filter(Boolean).join(' | ')]]}
@@ -597,7 +608,7 @@ async function flushPending(){const p=pending;if(!p)return;pending=null;clearTim
  }catch(e){toast(e.status===409?`${c.prenom} ${c.nom} : la ligne a changé, rien n'a été écrit`:uncertain(e)?`${c.prenom} ${c.nom} : résultat incertain. Vérifie la ligne ${c.row} dans le Sheet avant de réessayer.`:`${c.prenom} ${c.nom} : ${errMsg(e)}`,null,5000)}}
 
 /* ---------- CRM (galerie) ---------- */
-const order=(x,y)=>(x.prio||'9').localeCompare(y.prio||'9')||(x.row||0)-(y.row||0);
+const order=(x,y)=>(x.row||0)-(y.row||0); // ordre exact des lignes du Sheet
 function renderList(){
  renderTabs(STATUTS.map(st=>contacts.filter(c=>c.statut===st).length));
  const more=$('#bMore');more.hidden=true;
