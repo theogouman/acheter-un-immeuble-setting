@@ -198,7 +198,7 @@ kbd{font:500 12px/16px Geist,sans-serif;border:1px solid currentColor;border-rad
   <button class="btn" id="bSave"><span class="t">Enregistrer dans le Sheet</span><kbd style="border-color:rgba(255,255,255,.6)">S</kbd></button>
   <p class="err-msg" id="saveErr" role="alert"></p>
   <p class="cap" id="saveInfo">Écrit les colonnes K à Q de sa ligne, sans effacer l'ancien commentaire.</p>
-  <div class="row2"><button class="btn alt" id="bRow">Copier la ligne</button><button class="btn alt" id="bTxt">Copier le résumé</button></div>
+  <button class="btn alt" id="bTxt">Copier le résumé</button>
   <button class="btn alt" id="bReset">Recommencer ce contact</button>
 </aside>
 </div>
@@ -417,7 +417,7 @@ function render(dir){
   else h+=`<div class="fld"><label for="f_${f.k}">${f.l}</label><input id="f_${f.k}" data-t="${f.k}" value="${esc(a[f.k]||'')}"></div>`});
  if(n.chk){const it=[['Envoyer email récap depuis Front',1],['⇒ penser à supprimer le fichier excel d\'estimation dans le mail récap',S.path.includes('p2C1')],['⇒ envoyer l\'adresse mail sur Slack à Manu pour désinscrire le prospect.',a.unsub==='OUI'],['Compléter le CRM (bouton ci-dessous)',1]].filter(x=>x[1]);
   h+=`<ul class="chk">${it.map(x=>`<li><label><input type="checkbox"> ${x[0]}</label></li>`).join('')}</ul>
-  <button class="btn" id="bSave2"><span class="t">${live&&contact()&&contact().row?'Enregistrer et passer au suivant':'Copier la ligne pour le Sheet'}</span><kbd style="border-color:rgba(255,255,255,.6)">S</kbd></button><p class="err-msg" id="saveErr2" role="alert"></p>`}
+  <button class="btn" id="bSave2"><span class="t">Enregistrer et passer au suivant</span><kbd style="border-color:rgba(255,255,255,.6)">S</kbd></button><p class="err-msg" id="saveErr2" role="alert"></p>`}
  if(n.go)h+=`<div class="go">${n.go.map((g,i)=>{const r=g.rec&&g.rec(a);return `<button data-i="${i}" class="${r?'rec':''}"><span>${esc(g.l)}</span>${g.s||r?`<small>${esc(g.s||'')}${r?(g.s?' · ':'')+'suggéré':''}</small>`:''}<kbd>${i+1}</kbd></button>`}).join('')}</div>`;
  const card=$('#card');card.innerHTML=h;card.className='card';
  if(dir){void card.offsetWidth;card.classList.add(dir)}
@@ -450,14 +450,11 @@ function cols(prev){const a=S.a,c=contact()||{};
 function renderSum(){const C=cols();C[6][1]=newCom();const f=C.slice(0,6).filter(x=>x[1]).length;
  $('#cnt').textContent=`${f} sur 6`;
  $('#sum').innerHTML=C.map(([k,v],i)=>`<li class="${v&&(i<6||v.length>18)?'f':''}"><i></i><span>${k}</span><b>${v?esc(v):'À noter'}</b></li>`).join('')}
-const tsvCell=v=>/[\t\n"]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;
-function copyRow(){copy(cols().map(x=>tsvCell(x[1].replace(/\n/g,' '))).join('\t'),'Ligne copiée : colle-la dans « Client a investi ? »');markDone()}
 function markDone(){if(cur){done[cur]=1;LS.set('baro.done',done)}}
 function copy(t,msg){(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast(msg||'Copié')).catch(()=>{const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast(msg||'Copié')}catch(e){toast('Copie impossible')}ta.remove()})}
 let tt;function toast(m,act,ms){const t=$('#toast');t.innerHTML='';const s=document.createElement('span');s.textContent=m;t.appendChild(s);
  if(act){const b=document.createElement('button');b.textContent=act.label;b.onclick=()=>{clearTimeout(tt);t.classList.remove('on');act.fn()};t.appendChild(b)}
  t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),ms||2400)}
-$('#bRow').onclick=copyRow;
 $('#bTxt').onclick=()=>{const c=contact();copy((c?`${c.prenom} ${c.nom}\n`:'')+cols().map(x=>`${x[0]} : ${x[1]||'—'}`).join('\n'))};
 $('#note').value=S.note||'';$('#note').oninput=e=>{S.note=e.target.value;renderSum();save()};
 
@@ -484,7 +481,7 @@ const CHECK='<svg class="chkic" width="18" height="18" viewBox="0 0 24 24" fill=
 async function saveSheet(btn,errEl){const c=contact();btn=btn||$('#bSave');errEl=errEl||$('#saveErr');
  errEl.classList.remove('on');
  if(!c){fail(btn,errEl,'Choisis d\'abord la personne appelée dans la file.');return}
- if(!live||!c.row){copyRow();return}
+ if(!live){fail(btn,errEl,'Le Sheet n\'est pas chargé. Recharge la file avant d\'enregistrer.');return}
  if(busy)return;busy=true;const t=btn.querySelector('.t'),lbl=t.textContent;btn.disabled=true;t.textContent='Enregistrement…';
  try{const v=cols().slice(0,6).map(x=>x[1]||null);
   const d=await api('save',{row:c.row,email:c.email,prenom:c.prenom,values:v,comment:newCom()});
@@ -504,7 +501,7 @@ function noAnswer(){const c=contact();if(!c){toast('Choisis d\'abord la personne
  nextContact();
  toast(`Sans réponse noté pour ${c.prenom} ${c.nom}`,{label:'Annuler',fn:()=>{clearTimeout(pending.timer);const p=pending;pending=null;pick(p.c.id);toast('Annulé, rien n\'a été écrit')}},5000)}
 async function flushPending(){const p=pending;if(!p)return;pending=null;clearTimeout(p.timer);const c=p.c;
- if(!live||!c.row){copy([c.comment,p.line].filter(Boolean).join(' | '),'Commentaire copié : colle-le dans « Commentaires »');return}
+ if(!live){toast(`${c.prenom} ${c.nom} : Sheet non chargé, « sans réponse » n'a pas été écrit`,null,5000);return}
  try{const d=await api('no-answer',{row:c.row,email:c.email,prenom:c.prenom});
   c.comment=d.comment;c.tried=true;done[c.id]=1;LS.set('baro.done',done);renderList();
  }catch(e){toast(e.status===409?`${c.prenom} ${c.nom} : la ligne a changé, rien n'a été écrit`:uncertain(e)?`${c.prenom} ${c.nom} : résultat incertain. Vérifie la ligne ${c.row} dans le Sheet avant de réessayer.`:`${c.prenom} ${c.nom} : ${errMsg(e)}`,null,5000)}}
@@ -529,7 +526,7 @@ $('#ctList').onclick=e=>{if(e.target.closest('[data-reload]'))return loadSheet()
 function pick(id){cur=id;S=fresh();$('#note').value='';head();render('fwd');renderList();window.scrollTo({top:0})}
 function head(){const c=contact();$('#cName').textContent=c?`${c.prenom} ${c.nom}`:'Aucun contact';
  $('#cMeta').textContent=c?[c.tel,c.ville,c.prio&&'P'+c.prio,c.row&&'ligne '+c.row].filter(Boolean).join(' · '):'Choisis une personne dans la file';
- const s=$('#bSave');s.classList.remove('okd');s.querySelector('.t').textContent=live&&c&&c.row?'Enregistrer dans le Sheet':'Copier la ligne pour le Sheet';
+ const s=$('#bSave');s.classList.remove('okd');s.querySelector('.t').textContent='Enregistrer dans le Sheet';
  $('#saveErr').classList.remove('on')}
 function nextContact(msg){markDone();const pid=pending&&pending.c.id;
  const n=contacts.filter(c=>!c.treated&&!done[c.id]&&c.id!==cur&&c.id!==pid).sort(order)[0];
