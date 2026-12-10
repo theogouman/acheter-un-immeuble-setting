@@ -1,4 +1,4 @@
-import { sheets, sheetId, tab, cell, readCheckedRow, joinComment, sendError, onlyMethod } from '../lib/sheets.js';
+import { sheets, sheetId, tab, cell, readCheckedRow, joinComment, sendError, onlyMethod, colorRow } from '../lib/sheets.js';
 
 // Issues rapides d'un appel : statut écrit en R, ligne ajoutée au commentaire en Q.
 const LINES = {
@@ -24,6 +24,7 @@ export default async function handler(req, res) {
       valueInputOption: 'RAW',
       requestBody: { values: [[comment, body.statut]] },
     });
+    await colorRow(body.row, body.statut);
     res.status(200).json({ ok: true, comment, statut: body.statut });
   } catch (e) {
     sendError(res, e);

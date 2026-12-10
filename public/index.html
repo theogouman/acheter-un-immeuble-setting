@@ -333,7 +333,7 @@ obj:{st:1,t:'2. L\'objectif de départ… et ce qu\'il y avait derrière',b:[
  {t:'q',x:'“D\'accord, ça c\'est l\'objectif immobilier. Comme Simon & Manu le disent souvent, l\'immobilier c\'est pas une fin en soi, c\'est juste un moyen de parvenir à un objectif de vie. C\'était quoi le plan pour vous?”'},
  {t:'rel',h:'Relances possibles (une ou deux, pas plus) :',i:['« C\'est-à-dire, concrètement ? »','« Pourquoi c\'était important pour vous, ça ? »','« Qu\'est-ce que ça aurait changé dans votre quotidien? »']},
  {t:'it',x:'On cherche une vraie réponse de vie : quitter son job, passer plus de temps avec ses enfants, ne plus dépendre d\'un patron, préparer sa retraite, mettre ses proches à l\'abri… À noter mot pour mot : c\'est le pont vers la solution.'}],
- f:[{k:'objInit',type:'chips',opts:OBJ,l:'Objectif de vie initial (menu du Sheet)'},{k:'objInitTxt',type:'text',l:'Ses mots exacts (vont en commentaire)'}],
+ f:[{k:'objInit',type:'chips',opts:OBJ,l:'Objectif de vie initial (menu du Sheet)'},{k:'objInitTxt',type:'text',l:'Ses mots exacts (aide pour la suite, non enregistrés)'}],
  go:[{l:'Continuer',s:'3. L\'objectif aujourd\'hui',to:'now'}]},
 now:{st:2,t:'3. L\'objectif aujourd\'hui',b:[
  {t:'q',x:'« Et aujourd\'hui, ce projet-là, il est toujours d\'actualité ou ça a bougé ? »'}],
@@ -528,7 +528,7 @@ const ISSUE_TXT={'Formation offerte envoyée':'Le prospect accepte : je lui ai e
  'En vente sans offre, estimation proposée':'Son bien est en vente sans offre : je lui ai proposé une estimation.',
  'Ne veut plus d\'immobilier':'Le prospect ne veut plus faire d\'immobilier.'};
 const dot=t=>/[.!?»]$/.test(t)?t:t+'.';
-const comParts=(st=S)=>{const a=st.a;return [a.issue&&(ISSUE_TXT[a.issue]||dot(a.issue)),a.situation&&dot(`Ce que le prospect a fait / acheté : ${a.situation}`),a.objInitTxt&&`Son objectif initial : « ${a.objInitTxt} »`,a.objActTxt&&`Son objectif actuel : « ${a.objActTxt} »`,a.idea&&dot(`Le nouveau produit qui l'aiderait : ${a.idea}`),a.unsub==='OUI'&&'Le prospect demande à être désinscrit.',(st.chk||{})['Envoyer email récap depuis Front']&&'J\'ai envoyé l\'email récap depuis Front.',...String(st.note||'').split('\n').map(x=>x.trim()).filter(Boolean).map(dot)].filter(Boolean)};
+const comParts=(st=S)=>{const a=st.a;return [a.issue&&(ISSUE_TXT[a.issue]||dot(a.issue)),a.situation&&dot(`Ce que le prospect a fait / acheté : ${a.situation}`),a.objActTxt&&`Son objectif actuel : « ${a.objActTxt} »`,a.idea&&dot(`Le nouveau produit qui l'aiderait : ${a.idea}`),a.unsub==='OUI'&&'Le prospect demande à être désinscrit.',(st.chk||{})['Envoyer email récap depuis Front']&&'J\'ai envoyé l\'email récap depuis Front.',...String(st.note||'').split('\n').map(x=>x.trim()).filter(Boolean).map(dot)].filter(Boolean)};
 function newCom(st=S){return [`Appel du ${today()} :`,...comParts(st).map(x=>'• '+x)].join('\n')}
 function cols(prev,st=S,c0){const a=st.a,c=c0||contact()||{};if(prev==null&&st.written!=null)prev=st.base;
  return [['Client a investi ?',a.invest||''],['A acheté un immeuble ?',a.immeuble||''],['Objectif de vie initial',a.objInit||''],['Objectif de vie actuel',a.objAct||''],['Challenges actuels',chalTxt(a)],['Solution mise en avant',a.solution||''],['Commentaires',[prev!=null?prev:c.comment,newCom(st)].filter(Boolean).join('\n\n')]]}

@@ -1,4 +1,4 @@
-import { sheets, sheetId, tab, cell, readCheckedRow, joinComment, sendError, onlyMethod } from '../lib/sheets.js';
+import { sheets, sheetId, tab, cell, readCheckedRow, joinComment, sendError, onlyMethod, colorRow } from '../lib/sheets.js';
 
 /**
  * Enregistre les réponses d'un appel. Appelée en continu (enregistrement automatique)
@@ -37,6 +37,7 @@ export default async function handler(req, res) {
       valueInputOption: 'RAW',
       requestBody: { values: [row] },
     });
+    if (body.statut) await colorRow(body.row, body.statut);
     res.status(200).json({ ok: true, comment, base, statut: body.statut || null });
   } catch (e) {
     sendError(res, e);
