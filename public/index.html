@@ -202,6 +202,37 @@ body.ended .app{grid-template-columns:minmax(0,1fr)}
 .rows span{font-size:12px;line-height:16px;color:var(--mute)}
 .rows b{font-size:14px;line-height:20px;font-weight:500;overflow-wrap:anywhere}
 .rows li:not(.f) b{color:var(--mute);font-weight:400}
+.fiche{border:1px solid var(--line);border-radius:var(--r-lg);padding:16px;background:var(--zone)}
+.ans .fiche h3{display:block;margin:0 0 12px;font-size:20px;line-height:28px;font-weight:600;color:var(--ink);overflow-wrap:anywhere}
+.fiche dl{margin:0;display:flex;flex-direction:column;gap:10px}
+.fiche dt{font-size:12px;line-height:16px;color:var(--mute)}
+.fiche dd{margin:0;font-size:14px;line-height:20px;font-weight:500;overflow-wrap:anywhere}
+.fiche dd.none{color:var(--mute);font-weight:400}
+.fiche .tel{margin-left:-6px;font-weight:500;letter-spacing:0;max-width:calc(100% + 6px);text-align:left}
+.fiche .tel span{overflow-wrap:anywhere}
+/* Bannières empilées (transitions.dev, banner-stacking) */
+:root{--stack-open:350ms;--stack-close:250ms;--stack-rise:80px;--stack-blur:2px;--stack-scale:.97;--stack-peek:12px;--stack-spread-gap:8px;--stack-depth-scale:.06;--stack-depth-fade:.4;--stack-ease:cubic-bezier(.22,1,.36,1)}
+.t-stack{position:fixed;right:24px;bottom:24px;width:min(360px,calc(100vw - 32px));height:64px;z-index:25;pointer-events:none}
+.t-stack:has(.t-stack-banner){pointer-events:auto}
+@media(max-width:899px){.t-stack{left:50%;right:auto;transform:translateX(-50%);bottom:max(104px,calc(env(safe-area-inset-bottom) + 96px))}}
+.t-stack-banner{position:absolute;left:0;bottom:0;width:100%;min-height:64px;display:flex;align-items:center;gap:12px;padding:12px 16px;background:var(--card);border:1px solid var(--cardl);border-radius:var(--r-md);box-shadow:0 8px 24px rgba(0,0,0,.12),0 1px 2px rgba(0,0,0,.06);
+ transform-origin:50% 50%;filter:blur(0);will-change:transform,opacity,filter;
+ transition:transform var(--stack-open) var(--stack-ease),opacity var(--stack-open) var(--stack-ease),filter var(--stack-open) var(--stack-ease)}
+.t-stack-banner[data-depth="0"]{z-index:3;transform:translateY(0) scale(1);opacity:1}
+.t-stack-banner[data-depth="1"]{z-index:2;transform-origin:50% 100%;transform:translateY(calc(var(--stack-peek) * -1)) scale(calc(1 - var(--stack-depth-scale)));opacity:calc(1 - var(--stack-depth-fade))}
+.t-stack-banner[data-depth="2"]{z-index:1;transform-origin:50% 100%;transform:translateY(calc(var(--stack-peek) * -2)) scale(calc(1 - var(--stack-depth-scale) * 2));opacity:calc(1 - var(--stack-depth-fade) * 1.6)}
+.t-stack.is-spread .t-stack-banner[data-depth="1"],.t-stack.is-spread .t-stack-banner[data-depth="2"]{opacity:1}
+.t-stack.is-spread .t-stack-banner[data-depth="1"]{transform:translateY(calc((100% + var(--stack-spread-gap)) * -1)) scale(1)}
+.t-stack.is-spread .t-stack-banner[data-depth="2"]{transform:translateY(calc((100% + var(--stack-spread-gap)) * -2)) scale(1)}
+.t-stack-banner.is-enter{transition:none;transform:translateY(var(--stack-rise)) scale(var(--stack-scale));opacity:0;filter:blur(var(--stack-blur))}
+.t-stack-banner.is-leaving{z-index:0;transform-origin:50% 100%;transform:translateY(calc(var(--stack-peek) * -3)) scale(calc(1 - var(--stack-depth-scale) * 3));opacity:0;filter:blur(var(--stack-blur));
+ transition:transform var(--stack-close) var(--stack-ease),opacity var(--stack-close) var(--stack-ease),filter var(--stack-close) var(--stack-ease)}
+@media (prefers-reduced-motion:reduce){.t-stack-banner{transition:none!important;transform:none!important;filter:none!important}}
+.t-stack-banner .ic{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;flex:none;background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}
+.t-stack-banner.err .ic{background:var(--redz);color:var(--red)}
+.t-stack-banner b{display:block;font-size:14px;line-height:20px;font-weight:600}
+.t-stack-banner small{display:block;font-size:12px;line-height:16px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t-stack-banner div{min-width:0}
 .btn{border:0;background:var(--cob);color:#fff;border-radius:var(--r-sm);min-height:44px;padding:8px 12px;font-size:16px;line-height:24px;font-weight:600;width:100%;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:background 150ms ease-out}
 .btn:active{transform:translateY(1px)}
 .btn:disabled{opacity:.7;cursor:default}
@@ -220,11 +251,10 @@ body.ended .app{grid-template-columns:minmax(0,1fr)}
 @keyframes ci{to{opacity:1;transform:none;filter:none}}
 @keyframes cp{to{stroke-dashoffset:0}}
 </style>
-<aside class="ans" aria-label="Réponses notées">
-  <h3><span>Réponses notées</span><span id="cnt"></span></h3>
-  <ul class="rows" id="sum"></ul>
-  <div class="fld" style="margin:0"><label for="note">Commentaire libre</label><textarea id="note" rows="2" placeholder="Un détail utile pour la suite"></textarea></div>
-  <button class="btn" id="bSave"><span class="t">Enregistrer dans le Sheet</span><kbd style="border-color:rgba(255,255,255,.6)">S</kbd></button>
+<aside class="ans" aria-label="Fiche contact">
+  <div class="fiche"><h3 id="fName">Aucun contact</h3><dl id="fList"></dl></div>
+  <div class="fld" style="margin:0"><label for="note">Commentaire libre</label><textarea id="note" rows="3" placeholder="Un détail utile pour la suite"></textarea></div>
+  <button class="btn" id="bSave"><span class="t">Terminer l'appel</span><kbd style="border-color:rgba(255,255,255,.6)">S</kbd></button>
   <p class="err-msg" id="saveErr" role="alert"></p>
   <button class="btn alt" id="bTxt">Copier le résumé</button>
   <button class="btn alt" id="bReset">Recommencer ce contact</button>
@@ -249,6 +279,7 @@ body.ended .app{grid-template-columns:minmax(0,1fr)}
   <p class="it">Principe : répondre d'abord par une question, puis renvoyer vers la webconf. Jamais d'argumentaire.</p>
   <div id="obList"></div>
 </div>
+<div class="t-stack" id="bStack" aria-live="polite"></div>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
@@ -406,7 +437,7 @@ let S=LS.get('baro.state',null);
 const fresh=()=>({path:['intro'],a:{},note:'',fold:{},tick:{}});
 if(!S||!S.path||!N[S.path[S.path.length-1]])S=fresh();S.fold=S.fold||{};S.tick=S.tick||{};
 const contact=()=>contacts.find(c=>c.id===cur)||null;
-const save=()=>{LS.set('baro.state',S);LS.set('baro.cur',cur)};
+const save=()=>{LS.set('baro.state',S);LS.set('baro.cur',cur);schedule()};
 
 const MOIS=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 function fmtDate(s){s=String(s||'').trim();const m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);if(!m)return s;
@@ -448,7 +479,7 @@ function render(dir){
   else h+=`<div class="fld"><label for="f_${f.k}">${f.l}</label><input id="f_${f.k}" data-t="${f.k}" value="${esc(a[f.k]||'')}"></div>`});
  if(n.chk){const it=[['Envoyer email récap depuis Front',1],['⇒ penser à supprimer le fichier excel d\'estimation dans le mail récap',S.path.includes('p2C1')],['⇒ envoyer l\'adresse mail sur Slack à Manu pour désinscrire le prospect.',a.unsub==='OUI'],['Compléter le CRM (bouton ci-dessous)',1]].filter(x=>x[1]);
   h+=`<ul class="chk">${it.map(x=>`<li><label><input type="checkbox"> ${x[0]}</label></li>`).join('')}</ul>
-  <button class="btn" id="bSave2"><span class="t">Enregistrer et passer au suivant</span><kbd style="border-color:rgba(255,255,255,.6)">S</kbd></button><p class="err-msg" id="saveErr2" role="alert"></p>`}
+  <button class="btn" id="bSave2"><span class="t">Terminer l'appel</span><kbd style="border-color:rgba(255,255,255,.6)">S</kbd></button><p class="err-msg" id="saveErr2" role="alert"></p>`}
  if(n.go)h+=`<div class="go">${n.go.map((g,i)=>{const r=g.rec&&g.rec(a);return `<button data-i="${i}" class="${r?'rec':''}"><span>${esc(g.l)}</span>${g.s||r?`<small>${esc(g.s||'')}${r?(g.s?' · ':'')+'suggéré':''}</small>`:''}<kbd>${i+1}</kbd></button>`}).join('')}</div>`;
  const card=$('#card');card.innerHTML=h;card.className='card';
  if(dir){void card.offsetWidth;card.classList.add(dir)}
@@ -475,13 +506,19 @@ $('#card').addEventListener('click',e=>{
 $('#card').addEventListener('input',e=>{const k=e.target.dataset.t;if(k){S.a[k]=e.target.value;renderSum();save()}});
 
 /* ---------- Réponses ---------- */
-function newCom(){const a=S.a;
- return [`Appel le ${today()}`,a.issue,a.situation&&`Situation : ${a.situation}`,a.objInitTxt&&`Objectif initial : « ${a.objInitTxt} »`,a.objActTxt&&`Objectif actuel : « ${a.objActTxt} »`,a.idea&&`Idée : ${a.idea}`,a.unsub==='OUI'&&'Désinscription demandée',S.note].filter(Boolean).join('. ')}
-function cols(prev){const a=S.a,c=contact()||{};
- return [['Client a investi ?',a.invest||''],['A acheté un immeuble ?',a.immeuble||''],['Objectif de vie initial',a.objInit||''],['Objectif de vie actuel',a.objAct||''],['Challenges actuels',chalTxt(a)],['Solution mise en avant',a.solution||''],['Commentaires',[prev!=null?prev:c.comment,newCom()].filter(Boolean).join(' | ')]]}
-function renderSum(){const C=cols();C[6][1]=newCom();const f=C.slice(0,6).filter(x=>x[1]).length;
- $('#cnt').textContent=`${f} sur 6`;
- $('#sum').innerHTML=C.map(([k,v],i)=>`<li class="${v&&(i<6||v.length>18)?'f':''}"><i></i><span>${k}</span><b>${v?esc(v):'À noter'}</b></li>`).join('')}
+const comParts=(st=S)=>{const a=st.a;return [a.issue,a.situation&&`Situation : ${a.situation}`,a.objInitTxt&&`Objectif initial : « ${a.objInitTxt} »`,a.objActTxt&&`Objectif actuel : « ${a.objActTxt} »`,a.idea&&`Idée : ${a.idea}`,a.unsub==='OUI'&&'Désinscription demandée',st.note].filter(Boolean)};
+function newCom(st=S){return [`Appel le ${today()}`,...comParts(st)].join('. ')}
+function cols(prev,st=S,c0){const a=st.a,c=c0||contact()||{};if(prev==null&&st.written!=null)prev=st.base;
+ return [['Client a investi ?',a.invest||''],['A acheté un immeuble ?',a.immeuble||''],['Objectif de vie initial',a.objInit||''],['Objectif de vie actuel',a.objAct||''],['Challenges actuels',chalTxt(a)],['Solution mise en avant',a.solution||''],['Commentaires',[prev!=null?prev:c.comment,newCom(st)].filter(Boolean).join(' | ')]]}
+function renderSum(){}
+function renderFiche(){const c=contact();$('#fName').textContent=c?`${c.prenom} ${c.nom}`:'Aucun contact';
+ if(!c){$('#fList').innerHTML='';return}
+ const t=fmtTel(c.tel),m=String(c.montant||'').trim(),mt=/^\d+([.,]\d+)?$/.test(m)?`${m.replace('.',',')} € HT`:m;
+ const cp=(v,raw,lab)=>v?`<button class="tel" data-copy="${esc(raw)}" data-lab="${lab}" title="Copier"><span>${esc(v)}</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${COPY_IC}</svg></button>`:'';
+ const rows=[['Téléphone',cp(t.txt,t.raw,'Numéro copié')],['Email',cp(c.email,c.email,'Email copié')],['Ville',esc(c.ville)],['Offre suivie',esc(c.produit)],['Montant',esc(mt)]];
+ $('#fList').innerHTML=rows.map(([k,v])=>`<div><dt>${k}</dt><dd class="${v?'':'none'}">${v||'Non renseigné'}</dd></div>`).join('')}
+$('#fList').addEventListener('click',e=>{const b=e.target.closest('[data-copy]');if(!b)return;copy(b.dataset.copy,b.dataset.lab);
+ const ic=b.querySelector('svg');b.classList.add('ok');ic.innerHTML=OK_IC;setTimeout(()=>{b.classList.remove('ok');ic.innerHTML=COPY_IC},1400)});
 function markDone(){if(cur){done[cur]=1;LS.set('baro.done',done)}}
 function copy(t,msg){(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast(msg||'Copié')).catch(()=>{const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast(msg||'Copié')}catch(e){toast('Copie impossible')}ta.remove()})}
 let tt;function toast(m,act,ms){const t=$('#toast');t.innerHTML='';const s=document.createElement('span');s.textContent=m;t.appendChild(s);
@@ -510,16 +547,32 @@ async function loadSheet(){loading=true;renderList();setStat('Lecture du Google 
  loading=false;renderList();
  if(!booted){booted=true;if(live&&cur&&contact())return openCall(cur,true)}
  if(!document.body.classList.contains('crm-mode')){head();render()}}
+/* ---------- Enregistrement automatique ---------- */
+// Toutes les écritures passent par une file : jamais deux enregistrements du même appel en parallèle.
+let chain=Promise.resolve(),asT=0;
+const enqueue=fn=>{const p=chain.then(fn);chain=p.catch(()=>{});return p};
+const hasContent=(st=S,c)=>cols(null,st,c).slice(0,6).some(x=>x[1])||comParts(st).length>0;
+function payload(statut,st,c){const v=cols(null,st,c).slice(0,6).map(x=>x[1]||''),w=st.wrote||[];
+ return {row:c.row,email:c.email,prenom:c.prenom,values:v.map((x,i)=>x||(w[i]?'':null)),comment:newCom(st),base:st.base??null,written:st.written??null,...(statut?{statut}:{})}}
+function sync(statut,st=S,c=contact()){return enqueue(async()=>{const body=payload(statut,st,c),d=await api('save',body);
+ st.base=d.base;st.written=d.comment;st.wrote=body.values.map((x,i)=>x===null?!!(st.wrote&&st.wrote[i]):!!x);
+ c.comment=d.comment;if(d.statut)c.statut=d.statut;if(st===S)LS.set('baro.state',S);return d})}
+function schedule(){clearTimeout(asT);asT=0;if(!live||ended||!contact()||!hasContent())return;asT=setTimeout(autosave,1500)}
+function autosave(){clearTimeout(asT);asT=0;const c=contact();if(!live||ended||!c||!hasContent())return;
+ return sync(null,S,c).then(()=>banner('Modifications enregistrées',`${c.prenom} ${c.nom} · ligne ${c.row}`),e=>{autoFail(e,c);throw e})}
+function flushAuto(){if(asT)return autosave()}
+function autoFail(e,c){banner(e.status===409?'Enregistrement refusé':'Enregistrement incertain',
+ e.status===409?errMsg(e):uncertain(e)?`Vérifie la ligne ${c.row} dans le Sheet.`:errMsg(e),true)}
+
+/* ---------- Terminer l'appel : dernier enregistrement + statut « Enrichi » ---------- */
 let busy=false;
 const CHECK='<svg class="chkic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
 async function saveSheet(btn,errEl){const c=contact();btn=btn||$('#bSave');errEl=errEl||$('#saveErr');
  errEl.classList.remove('on');
- if(!c){fail(btn,errEl,'Choisis d\'abord la personne appelée dans la file.');return}
+ if(!c){fail(btn,errEl,'Choisis d\'abord la personne appelée.');return}
  if(!live){fail(btn,errEl,'Le Sheet n\'est pas chargé. Recharge la file avant d\'enregistrer.');return}
- if(busy)return;busy=true;const t=btn.querySelector('.t'),lbl=t.textContent;btn.disabled=true;t.textContent='Enregistrement…';
- try{const v=cols().slice(0,6).map(x=>x[1]||null);
-  const d=await api('save',{row:c.row,email:c.email,prenom:c.prenom,values:v,comment:newCom()});
-  c.comment=d.comment;c.statut=d.statut;markDone();renderList();
+ if(busy)return;busy=true;clearTimeout(asT);asT=0;const t=btn.querySelector('.t'),lbl=t.textContent;btn.disabled=true;t.textContent='Enregistrement…';
+ try{await sync('Enrichi',S,c);markDone();renderList();banner('Modifications enregistrées',`${c.prenom} ${c.nom} · statut Enrichi`);
   btn.classList.add('okd');t.innerHTML=CHECK+' Enregistré';requestAnimationFrame(()=>t.querySelector('.chkic').classList.add('in'));
   setTimeout(()=>{busy=false;btn.disabled=false;finish(c,`Ligne ${c.row} enregistrée dans le Sheet.`)},900);return;
  }catch(e){t.textContent=lbl;
@@ -531,13 +584,15 @@ function fail(btn,errEl,msg){errEl.textContent=msg;errEl.classList.add('on');btn
 const QUICK=[1,2,3].map(i=>STATUTS[i]);
 function quick(statut){const c=contact();if(!c){toast('Choisis d\'abord la personne appelée');return}
  if(pending)flushPending();
- pending={c,statut,timer:setTimeout(flushPending,5000)};
+ const keep=S,pre=(clearTimeout(asT),asT=0,live&&hasContent(keep,c))?sync(null,keep,c).catch(()=>{}):null;
+ pending={c,statut,keep,pre,timer:setTimeout(flushPending,5000)};
  finish(c,`« ${statut} » noté. Il sera écrit dans le Sheet dans 5 secondes.`);
- toast(`${statut} : ${c.prenom} ${c.nom}`,{label:'Annuler',fn:()=>{clearTimeout(pending.timer);const p=pending;pending=null;openCall(p.c.id);toast('Annulé, rien n\'a été écrit')}},5000)}
+ toast(`${statut} : ${c.prenom} ${c.nom}`,{label:'Annuler',fn:()=>{clearTimeout(pending.timer);const p=pending;pending=null;openCall(p.c.id,false,p.keep);toast(`Annulé, « ${p.statut} » n'a pas été écrit`)}},5000)}
 async function flushPending(){const p=pending;if(!p)return;pending=null;clearTimeout(p.timer);const c=p.c;
  if(!live){toast(`${c.prenom} ${c.nom} : Sheet non chargé, « ${p.statut} » n'a pas été écrit`,null,5000);return}
+ if(p.pre)await p.pre;
  try{const d=await api('status',{row:c.row,email:c.email,prenom:c.prenom,statut:p.statut});
-  c.comment=d.comment;c.statut=d.statut;done[c.id]=1;LS.set('baro.done',done);renderList();
+  c.comment=d.comment;c.statut=d.statut;done[c.id]=1;LS.set('baro.done',done);renderList();banner('Modifications enregistrées',`${c.prenom} ${c.nom} · ${p.statut}`);
  }catch(e){toast(e.status===409?`${c.prenom} ${c.nom} : la ligne a changé, rien n'a été écrit`:uncertain(e)?`${c.prenom} ${c.nom} : résultat incertain. Vérifie la ligne ${c.row} dans le Sheet avant de réessayer.`:`${c.prenom} ${c.nom} : ${errMsg(e)}`,null,5000)}}
 
 /* ---------- CRM (galerie) ---------- */
@@ -573,9 +628,9 @@ $('#bMore').onclick=()=>{lim+=60;renderList()};
 $('#ctList').onclick=e=>{if(e.target.closest('[data-reload]'))return loadSheet();const b=e.target.closest('.ct');if(b)openCall(b.dataset.id)};
 
 /* ---------- Navigation CRM ↔ appel ---------- */
-function openCall(id,resume){if(id!==cur||ended){cur=id;S=fresh();$('#note').value=''}else if(!resume&&!N[curId()])S=fresh();
+function openCall(id,resume,keep){if(id!==cur)flushAuto();if(keep){cur=id;S=keep;$('#note').value=S.note||''}else if(id!==cur||ended){cur=id;S=fresh();$('#note').value=''}else if(!resume&&!N[curId()])S=fresh();
  ended=null;closeAll();document.body.classList.remove('crm-mode');head();render('fwd');window.scrollTo({top:0})}
-function showCrm(){closeAll();if(ended){ended=null;cur=null;S=fresh();save()}
+function showCrm(){closeAll();flushAuto();if(ended){ended=null;cur=null;S=fresh();save()}
  document.body.classList.add('crm-mode');document.body.classList.remove('ended');renderList();window.scrollTo({top:0})}
 function randomContact(){const pid=pending&&pending.c.id;
  const pool=contacts.filter(c=>!done[c.id]&&c.id!==pid&&!(ended&&c.id===ended.id));
@@ -599,8 +654,26 @@ let telT;$('#bTel').onclick=()=>{const bt=$('#bTel');copy(bt.dataset.raw,'Numér
 function head(){const c=contact();$('#cName').textContent=c?`${c.prenom} ${c.nom}`:'Aucun contact';
  const t=fmtTel(c&&c.tel),bt=$('#bTel');bt.hidden=!t.txt;bt.classList.remove('ok');$('#telTxt').textContent=t.txt;bt.dataset.raw=t.raw;$('#telIc').innerHTML=COPY_IC;
  $('#cMeta').textContent=c?[c.ville,c.prio&&'P'+c.prio,c.row&&'ligne '+c.row].filter(Boolean).join(' · '):'';
- const s=$('#bSave');s.classList.remove('okd');s.querySelector('.t').textContent='Enregistrer dans le Sheet';
- $('#saveErr').classList.remove('on')}
+ const s=$('#bSave');s.classList.remove('okd');s.querySelector('.t').textContent='Terminer l\'appel';
+ $('#saveErr').classList.remove('on');renderFiche()}
+
+/* ---------- Bannières empilées (transitions.dev, banner-stacking) ---------- */
+const stack=$('#bStack');let banners=[];
+const msv=(n,fb)=>{const v=parseFloat(getComputedStyle(document.documentElement).getPropertyValue(n));return Number.isFinite(v)?v:fb};
+function restack(){banners.forEach((b,i)=>{if(i>2){if(!b.classList.contains('is-leaving')){b.classList.add('is-leaving');setTimeout(()=>b.remove(),msv('--stack-close',250)+60)}}else b.setAttribute('data-depth',String(i))});
+ banners=banners.slice(0,3).concat(banners.slice(3).filter(b=>!b.classList.contains('is-leaving')))}
+function banner(title,sub,err){const el=document.createElement('div');el.className='t-stack-banner is-enter'+(err?' err':'');el.setAttribute('data-depth','0');el.setAttribute('role','status');
+ el.innerHTML=`<span class="ic">${err?'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 7v6M12 17h.01"/></svg>':'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>'}</span><div><b>${esc(title)}</b>${sub?`<small>${esc(sub)}</small>`:''}</div>`;
+ banners.unshift(el);stack.appendChild(el);restack();void el.offsetWidth;el.classList.remove('is-enter');
+ setTimeout(()=>dismiss(el),err?6000:3500)}
+function dismiss(el){if(stack.classList.contains('is-spread')){setTimeout(()=>dismiss(el),1000);return}
+ const i=banners.indexOf(el);if(i<0)return;banners.splice(i,1);el.classList.add('is-leaving');setTimeout(()=>el.remove(),msv('--stack-close',250)+60);restack()}
+// Survol : la pile s'ouvre en liste (géométrie, pas :hover)
+const spreadH=()=>(stack.offsetHeight+msv('--stack-spread-gap',8))*2;
+const within=(e,above)=>{const r=stack.getBoundingClientRect();return e.clientX>=r.left&&e.clientX<=r.right&&e.clientY<=r.bottom&&e.clientY>=r.top-above};
+document.addEventListener('pointermove',e=>{if(!banners.length){stack.classList.remove('is-spread');return}
+ if(stack.classList.contains('is-spread')){if(!within(e,spreadH()))stack.classList.remove('is-spread')}else if(within(e,0))stack.classList.add('is-spread')});
+document.addEventListener('pointerleave',()=>stack.classList.remove('is-spread'));
 
 /* ---------- Panneaux, raccourcis ---------- */
 const scrim=$('#scrim');
@@ -616,7 +689,7 @@ document.addEventListener('click',e=>{if(!e.target.closest('#tip'))$('#tip').cla
 $('#bSave').onclick=()=>saveSheet();
 document.querySelectorAll('[data-quick]').forEach(b=>b.onclick=()=>{if(!ended)quick(QUICK[+b.dataset.quick])});
 $('#bReload').onclick=loadSheet;
-$('#bReset').onclick=()=>{S=fresh();$('#note').value='';render('bwd')};
+$('#bReset').onclick=()=>{S={...fresh(),base:S.base,written:S.written,wrote:S.wrote};$('#note').value='';render('bwd')};
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'){closeAll();return}
  if(e.metaKey||e.ctrlKey||e.altKey||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return;
@@ -631,6 +704,7 @@ document.addEventListener('keydown',e=>{
 });
 
 renderList();loadSheet();
+addEventListener('pagehide',()=>{flushAuto()});
 
 }
 </script>
