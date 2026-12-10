@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Baromètre – guide d'appel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: un souffleur calme : il ne montre que ce qu'il faut dire maintenant.
+   IDEA: le poste d'un téléopérateur : file d'appels, fiche active, notes.
+   PICTURE: la carte active, question rouge en grand, branches numérotées dessous.
+   COLOUR+TYPE: blanc, encre, cobalt pour l'action, rouge réservé à la question. Geist seule, échelle 12/14/16/20/24/30.
+   LAYOUT: 3 colonnes ≥1100px (file | carte | réponses) ; 1 colonne en dessous, branches collées en bas. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#131313);--ink:light-dark(#111318,#ededed);--mute:light-dark(#646a78,#9a9a9a);--line:light-dark(#e6e8ee,#2a2a2a);--zone:light-dark(#f5f6f8,#1c1c1c);--cob:light-dark(#1240e0,#7d9bff);--cobz:light-dark(#eef2ff,#1a2140);--red:light-dark(#cc1f19,#ff6b5e);--redz:light-dark(#fff2f1,#2a1514);--ok:light-dark(#0d7a48,#4fd39a);
+ --ease:cubic-bezier(.22,1,.36,1);--r-lg:16px;--r-md:12px;--r-sm:8px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/24px Geist,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--cob);outline-offset:2px}
+input,textarea{font:16px/24px Geist,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:var(--r-sm);padding:8px 12px;width:100%}
+.cap{font-size:12px;line-height:16px;color:var(--mute)}
+kbd{font:500 12px/16px Geist,sans-serif;border:1px solid currentColor;border-radius:4px;padding:0 4px;opacity:.6}
+@media (hover:none){kbd{display:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;align-items:center;gap:12px;padding:8px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:6;background:var(--bg);min-height:56px}
+.who{flex:1;display:flex;flex-direction:column}
+.who b{font-size:16px;line-height:24px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who a{color:var(--cob);text-decoration:none;font-weight:500}
+.tb{border:1px solid var(--line);background:var(--bg);border-radius:var(--r-sm);min-height:40px;padding:8px 12px;font-size:14px;line-height:20px;font-weight:500;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.tb:hover{background:var(--zone)}.tb:active{transform:translateY(1px)}
+.tb.q{display:none}
+@media(max-width:1099px){.tb.q{display:inline-flex}}
+.tb .sm{display:none}
+@media(max-width:600px){.tb .lbl{display:none}.tb .sm{display:inline}.tb kbd{display:none}.top{gap:8px;padding:8px 12px}}
+.tip{position:relative}
+.tip-pop{position:absolute;right:0;top:calc(100% + 8px);width:280px;background:var(--ink);color:var(--bg);border-radius:var(--r-md);padding:12px;font-size:14px;line-height:20px;opacity:0;transform:translateY(-4px) scale(.98);pointer-events:none;transition:opacity 150ms ease-out,transform 150ms ease-out;z-index:8}
+.tip.on .tip-pop{opacity:1;transform:none;pointer-events:auto}
+.prog{display:flex;gap:4px;padding:0 16px;height:4px;margin-top:-1px}
+.prog i{flex:1;background:var(--line);border-radius:2px;transition:background 250ms var(--ease)}
+.prog i.d{background:color-mix(in srgb,var(--cob) 40%,var(--line))}.prog i.o{background:var(--cob)}
+</style>
+<header class="top">
+  <button class="tb q" id="bQueue" aria-label="File d'appels"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span class="lbl">File</span></button>
+  <div class="who"><b id="cName">Aucun contact</b><span class="cap" id="cMeta">Choisis une personne dans la file</span></div>
+  <div class="tip" id="tip"><button class="tb" id="bTip" aria-expanded="false" aria-label="Règle d'or"><span aria-hidden="true">80 %</span><span class="lbl">Règle d'or</span></button>
+    <div class="tip-pop" role="tooltip"><b>Règle d'or :</b> le client parle 80 % du temps. On relance, on ne présente pas.<br><b>Durée :</b> 15 à 20 minutes – ton détendu, vouvoiement.</div></div>
+  <button class="tb" id="bMiss" title="Noter « sans réponse » et passer au suivant"><span class="lbl">Sans réponse</span><span class="sm" aria-hidden="true">NRP</span></button>
+  <button class="tb" id="bObj" aria-label="Objections"><svg class="sm" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg><span class="lbl">Objections</span><kbd>O</kbd></button>
+</header>
+<div class="prog" id="prog" aria-hidden="true"></div>
+
+<style>
+.app{display:grid;grid-template-columns:300px minmax(0,1fr) 300px;gap:0;max-width:1440px;margin:0 auto;min-height:calc(100vh - 60px)}
+@media(max-width:1099px){.app{grid-template-columns:minmax(0,1fr) 300px}}
+@media(max-width:899px){.app{grid-template-columns:minmax(0,1fr)}}
+.queue{border-right:1px solid var(--line);padding:16px;display:flex;flex-direction:column;gap:12px;position:sticky;top:60px;height:calc(100vh - 60px);overflow:auto}
+@media(max-width:1099px){.queue{position:fixed;inset:0 auto 0 0;top:0;height:100%;width:min(360px,92vw);background:var(--bg);z-index:12;border-right:1px solid var(--line);transform:translateX(-102%);transition:transform 350ms var(--ease)}
+ .queue.on{transform:none;transition-duration:400ms}}
+.qhead{display:flex;align-items:center;gap:8px}
+.seg{display:flex;flex:1;background:var(--zone);border-radius:var(--r-md);padding:4px;gap:4px}
+.seg button{flex:1;border:0;background:none;border-radius:var(--r-sm);min-height:36px;font-size:14px;line-height:20px;font-weight:500;color:var(--mute);transition:background 250ms var(--ease),color 250ms var(--ease)}
+.seg button.on{background:var(--bg);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.icob{border:1px solid var(--line);background:none;border-radius:var(--r-sm);width:44px;height:44px;display:grid;place-items:center;flex:none}
+.icob:hover{background:var(--zone)}
+.stat{font-size:14px;line-height:20px;color:var(--mute)}
+.stat.err{color:var(--red)}
+.list{display:flex;flex-direction:column;gap:4px;margin:0 -8px}
+.ct{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;text-align:left;border:0;background:none;border-radius:var(--r-md);padding:8px 12px;min-height:56px;transition:background 150ms ease-out}
+.ct:hover{background:var(--zone)}
+.ct.sel{background:var(--cobz)}
+.ct b{font-weight:500;font-size:16px;line-height:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ct .p{font-size:12px;line-height:16px;font-weight:600;color:var(--mute);align-self:center}
+.ct .p.p1{color:var(--red)}
+.ct span{grid-column:1/-1;font-size:14px;line-height:20px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ct .tr{color:var(--mute);font-size:12px;line-height:16px}
+.sk{height:56px;border-radius:var(--r-md);background:linear-gradient(90deg,var(--zone) 0,var(--line) 50%,var(--zone) 100%);background-size:200% 100%;animation:sh 1.2s linear infinite;margin:0 8px}
+@keyframes sh{to{background-position:-200% 0}}
+.empty{padding:24px 8px;text-align:center;font-size:14px;line-height:20px;color:var(--mute)}
+.empty button{margin-top:8px}
+.imp summary{font-size:14px;line-height:20px;color:var(--mute);cursor:pointer;padding:8px 0}
+.scrim{position:fixed;inset:0;background:rgba(10,12,18,.4);z-index:11;opacity:0;pointer-events:none;transition:opacity 350ms var(--ease)}
+.scrim.on{opacity:1;pointer-events:auto;transition-duration:400ms}
+</style>
+<div class="app">
+<aside class="queue" id="queue" aria-label="File d'appels">
+  <div class="qhead"><div class="seg" id="tabs"></div><button class="icob" id="bReload" aria-label="Recharger le Sheet" title="Recharger le Sheet"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg></button></div>
+  <input id="q" placeholder="Rechercher un nom, une ville…" aria-label="Rechercher">
+  <p class="stat" id="stat" role="status">Connexion au Google Sheet…</p>
+  <div class="list" id="ctList"></div>
+</aside>
+<div class="scrim" id="scrim"></div>
+
+<style>
+.stage{padding:24px clamp(16px,3vw,40px) 40px;max-width:760px;width:100%;margin:0 auto}
+.crumb{display:flex;align-items:center;gap:8px;margin-bottom:16px;min-height:40px}
+.back{border:0;background:none;border-radius:var(--r-sm);min-height:40px;padding:8px 8px 8px 4px;font-size:14px;line-height:20px;color:var(--mute);display:inline-flex;gap:6px;align-items:center}
+.back:hover{color:var(--ink);background:var(--zone)}
+.crumb .cap{margin-left:auto}
+.card h2{margin:0 0 16px;font-size:14px;line-height:20px;font-weight:500;color:var(--mute)}
+.say{border:1px solid var(--line);border-radius:var(--r-md);margin:0 0 24px;background:var(--zone)}
+.say>button{width:100%;display:flex;align-items:center;gap:8px;border:0;background:none;padding:8px 12px;min-height:40px;font-size:12px;line-height:16px;font-weight:600;color:var(--mute);text-align:left}
+.say>button svg{transition:transform 250ms var(--ease);margin-left:auto}
+.say.fold>button svg{transform:rotate(-90deg)}
+.say>div{padding:0 16px 12px;font-size:16px;line-height:24px}
+.say.fold>div{display:none}
+.say.fold>button::after{content:attr(data-peek);font-weight:400;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;order:1}
+.say.fold>button svg{order:2}
+.q{font-weight:600;color:var(--red);font-size:24px;line-height:32px;margin:0 0 20px;text-wrap:balance}
+@media(max-width:600px){.q{font-size:20px;line-height:28px}}
+.note{background:var(--redz);border-radius:var(--r-md);padding:12px 16px;margin:0 0 24px;font-size:14px;line-height:20px}
+.note b{color:var(--red);font-weight:600}
+.sub{margin:-8px 0 20px;font-size:14px;line-height:20px;text-decoration:underline;text-underline-offset:3px}
+.hl{margin:0 0 20px;font-size:16px;line-height:24px}
+.hl mark{background:light-dark(#fff27a,#5a5200);color:inherit;padding:1px 4px;border-radius:3px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.it{font-style:italic;color:var(--mute);margin:0 0 20px;font-size:16px;line-height:24px}
+.txt{margin:0 0 12px}
+.labl{font-weight:600;margin:0 0 12px}
+.relh{font-size:14px;line-height:20px;color:var(--mute);margin:-12px 0 4px}
+.box{border:1px solid var(--line);border-radius:var(--r-md);padding:12px 16px;margin:0 0 24px;font-size:14px;line-height:20px}
+.ph{background:light-dark(#fff1bf,#3a3110);border-radius:4px;padding:0 4px;font-style:normal}
+.var{font-weight:600;color:var(--cob)}
+.rel{margin:0 0 24px;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px}
+.rel button{width:100%;text-align:left;border:0;background:none;border-radius:var(--r-sm);padding:8px 12px 8px 36px;min-height:44px;position:relative;font-size:16px;line-height:24px;transition:color 150ms ease-out,background 150ms ease-out}
+.rel button:hover{background:var(--zone)}
+.rel button::before{content:"";position:absolute;left:12px;top:14px;width:14px;height:14px;border:1.5px solid var(--mute);border-radius:4px;transition:background 150ms ease-out,border-color 150ms ease-out}
+.rel button.done{color:var(--mute);text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--mute) 60%,transparent)}
+.rel button.done::before{background:var(--cob);border-color:var(--cob);box-shadow:inset 0 0 0 2px var(--bg)}
+.fld{margin:0 0 24px}
+.fld label,.fld .lb{display:block;font-size:14px;line-height:20px;font-weight:500;color:var(--mute);margin-bottom:8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:none;border-radius:var(--r-sm);padding:8px 12px;min-height:40px;font-size:14px;line-height:20px;transition:background 150ms ease-out,border-color 150ms ease-out}
+.chip:hover{border-color:var(--mute)}.chip:active{transform:scale(.98)}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.go{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin-top:32px}
+.go button{border:1px solid color-mix(in srgb,var(--cob) 35%,transparent);background:var(--cobz);color:var(--cob);border-radius:var(--r-md);padding:12px 16px;min-height:64px;text-align:left;font-size:16px;line-height:24px;font-weight:600;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 8px;transition:background 150ms ease-out,border-color 150ms ease-out,color 150ms ease-out}
+.go button small{grid-column:1;font-weight:400;font-size:14px;line-height:20px;color:var(--ink);opacity:.7}
+.go button kbd{grid-row:1/span 2;grid-column:2}
+.go button:hover{background:var(--cob);border-color:var(--cob);color:#fff}
+.go button:hover small{color:#fff;opacity:.85}
+.go button:active{transform:scale(.98)}
+.go button.rec{background:var(--cob);border-color:var(--cob);color:#fff}
+.go button.rec small{color:#fff;opacity:.85}
+.go .sug{font-size:12px;line-height:16px;font-weight:500;opacity:.85}
+@media(max-width:899px){.go{position:sticky;bottom:0;background:var(--bg);margin:32px -16px 0;padding:12px 16px max(12px,env(safe-area-inset-bottom));border-top:1px solid var(--line);grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+ .go button{min-height:56px;padding:8px 12px}}
+.chk{list-style:none;padding:0;margin:0 0 24px;display:flex;flex-direction:column;gap:4px}
+.chk label{display:flex;gap:12px;align-items:center;min-height:44px;cursor:pointer;font-size:16px;line-height:24px}
+.chk input{width:20px;height:20px;flex:none;accent-color:var(--cob)}
+/* transition de carte : glissement 8px + flou, 250ms, sens de navigation */
+.card.fwd{animation:pf 250ms var(--ease)}.card.bwd{animation:pb 250ms var(--ease)}
+@keyframes pf{from{opacity:0;transform:translateX(8px);filter:blur(3px)}}
+@keyframes pb{from{opacity:0;transform:translateX(-8px);filter:blur(3px)}}
+</style>
+<main class="stage"><section class="card" id="card" aria-live="polite"></section></main>
+
+<style>
+.ans{border-left:1px solid var(--line);padding:16px;position:sticky;top:60px;height:calc(100vh - 60px);overflow:auto;display:flex;flex-direction:column;gap:12px}
+@media(max-width:899px){.ans{position:static;height:auto;border-left:0;border-top:1px solid var(--line);padding:16px}}
+.ans h3{margin:0;font-size:14px;line-height:20px;font-weight:500;color:var(--mute);display:flex;justify-content:space-between}
+.rows{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.rows li{display:grid;grid-template-columns:8px minmax(0,1fr);gap:0 12px;padding:8px 0;border-bottom:1px solid var(--line)}
+.rows li:last-child{border-bottom:0}
+.rows i{width:8px;height:8px;border-radius:50%;border:1.5px solid var(--mute);margin-top:8px;grid-row:1/span 2}
+.rows li.f i{background:var(--ok);border-color:var(--ok)}
+.rows span{font-size:12px;line-height:16px;color:var(--mute)}
+.rows b{font-size:14px;line-height:20px;font-weight:500;overflow-wrap:anywhere}
+.rows li:not(.f) b{color:var(--mute);font-weight:400}
+.btn{border:0;background:var(--cob);color:#fff;border-radius:var(--r-sm);min-height:44px;padding:8px 12px;font-size:16px;line-height:24px;font-weight:600;width:100%;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:background 150ms ease-out}
+.btn:active{transform:translateY(1px)}
+.btn:disabled{opacity:.7;cursor:default}
+.btn.alt{background:none;color:var(--cob);border:1px solid var(--line);font-size:14px;line-height:20px;font-weight:500}
+.btn.alt:hover{background:var(--zone)}
+.btn.okd{background:var(--ok)}
+.row2{display:flex;gap:8px}.row2 .btn{flex:1}
+.err-msg{font-size:14px;line-height:20px;color:var(--red);margin:0;opacity:0;visibility:hidden;transition:opacity 280ms ease-out,visibility 0s 280ms}
+.err-msg.on{opacity:1;visibility:visible;transition:opacity 280ms ease-out,visibility 0s}
+.shake{animation:shk 300ms var(--ease)}
+@keyframes shk{20%{transform:translateX(-6px)}45%{transform:translateX(6px)}70%{transform:translateX(-4px)}90%{transform:translateX(2px)}}
+.chkic{display:inline-block;opacity:0;transform:rotate(80deg);filter:blur(8px)}
+.chkic.in{animation:ci 500ms var(--ease) forwards}
+.chkic path{stroke-dasharray:20;stroke-dashoffset:20}
+.chkic.in path{animation:cp 500ms var(--ease) 80ms forwards}
+@keyframes ci{to{opacity:1;transform:none;filter:none}}
+@keyframes cp{to{stroke-dashoffset:0}}
+</style>
+<aside class="ans" aria-label="Réponses notées">
+  <h3><span>Réponses notées</span><span id="cnt"></span></h3>
+  <ul class="rows" id="sum"></ul>
+  <div class="fld" style="margin:0"><label for="note">Commentaire libre</label><textarea id="note" rows="2" placeholder="Un détail utile pour la suite"></textarea></div>
+  <button class="btn" id="bSave"><span class="t">Enregistrer dans le Sheet</span><kbd style="border-color:rgba(255,255,255,.6)">S</kbd></button>
+  <p class="err-msg" id="saveErr" role="alert"></p>
+  <p class="cap" id="saveInfo">Écrit les colonnes K à Q de sa ligne, sans effacer l'ancien commentaire.</p>
+  <div class="row2"><button class="btn alt" id="bRow">Copier la ligne</button><button class="btn alt" id="bTxt">Copier le résumé</button></div>
+  <button class="btn alt" id="bReset">Recommencer ce contact</button>
+</aside>
+</div>
+
+<style>
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(480px,100%);background:var(--bg);border-left:1px solid var(--line);z-index:12;padding:16px 20px 24px;overflow:auto;transform:translateX(102%);transition:transform 350ms var(--ease)}
+.drawer.on{transform:none;transition-duration:400ms}
+.dh{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.dh h2{margin:0;font-size:20px;line-height:28px;font-weight:600}
+.ob{padding:12px 0;border-top:1px solid var(--line);font-size:16px;line-height:24px}
+.ob b{display:block;font-weight:600;margin-bottom:4px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,16px) scale(.97);filter:blur(2px);opacity:0;background:var(--ink);color:var(--bg);padding:8px 8px 8px 16px;border-radius:var(--r-md);font-size:14px;line-height:20px;display:flex;align-items:center;gap:12px;z-index:20;transition:opacity 250ms var(--ease),transform 250ms var(--ease),filter 250ms var(--ease);pointer-events:none;max-width:calc(100vw - 32px)}
+.toast.on{opacity:1;transform:translate(-50%,0);filter:none;transition-duration:350ms;pointer-events:auto}
+.toast button{border:0;background:rgba(255,255,255,.16);color:inherit;border-radius:var(--r-sm);min-height:36px;padding:4px 12px;font-weight:600}
+.toast:not(:has(button)){padding-right:16px}
+@media(max-width:899px){.toast{bottom:auto;top:68px;transform:translate(-50%,-16px) scale(.97)}}
+</style>
+<div class="drawer" id="dObj" role="dialog" aria-label="Objections">
+  <div class="dh"><h2>Objections et traitement: en cours de MAJ</h2><button class="icob" data-close aria-label="Fermer">✕</button></div>
+  <p class="it">Principe : répondre d'abord par une question, puis renvoyer vers la webconf. Jamais d'argumentaire.</p>
+  <div id="obList"></div>
+</div>
+<style>
+.gate{position:fixed;inset:0;z-index:30;background:var(--bg);display:none;place-items:center;padding:24px}
+.gate.on{display:grid}
+.gate form{width:min(360px,100%);display:flex;flex-direction:column;gap:12px}
+.gate h2{margin:0;font-size:20px;line-height:28px;font-weight:600}
+</style>
+<div class="gate" id="gate" role="dialog" aria-modal="true" aria-labelledby="gateT">
+  <form id="gateF" autocomplete="off">
+    <h2 id="gateT">Code d'accès</h2>
+    <p class="cap">Le code qui t'a été transmis pour ouvrir le guide d'appel.</p>
+    <input id="gateIn" type="password" aria-label="Code d'accès" required>
+    <button class="btn" type="submit">Entrer</button>
+    <p class="err-msg" id="gateErr" role="alert"></p>
+  </form>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const STEPS=['Briser la glace','L\'objectif de départ','L\'objectif aujourd\'hui','Challenges','Solutions','Clôture'];
+/* Valeurs exactes des menus déroulants (onglet « liste » du Sheet) */
+const OBJ=['Revenus complémentaires','Plus de temps libre','Créer un patrimoine pour les enfants','Préparer la retraite','Changer de travail dans moins de 2 ans','Autre'];
+const SOL=['FCA','Vente d\'immeuble','Quel nouveau produit pour t\'aider?','Plus intéressé par l\'immobilier','Plus interessé par Simon & Manu'];
+
+/* Texte repris mot pour mot du Google Doc « Script setting anciens élèves 07122026 » (MAJ 10/12/2026).
+   Blocs : q = question principale (rouge gras) · say = à dire · rel = relances · hl = consigne (surlignée) · it = note (italique) · txt = texte · lab = libellé (gras)
+   Variables : {prenom} {setter} {date} {objectif} {freins} */
+const H5='5. Mettre en avant les solutions Acheter un immeuble';
+const P1='Profil 1: Prospect qui est encore intéressé par l\'immobilier ⇒ FCA';
+const P2='Profil 2: Prospect qui a un immeuble et ne veut plus faire d\'immobilier ⇒ Produit vente immeuble';
+const P3='Profil 3: Prospect ne veut plus du tout faire d\'immobilier (on a creusé pourquoi et on n\'a pas de solution à lui apporter aujourd\'hui)';
+const EXPL='« En gros, vous achetez un immeuble entier, vous le divisez en lots et vous revendez les appartements un par un. L\'intérêt, c\'est que ça permet de dégager un capital dès la 1ère opération au lieu d\'attendre vingt ans. Et ce capital, soit vous le réinvestissez, soit il vous permet d\'avoir plus de revenus tout de suite.';
+const UNSUB='« Ça marche, merci d\'avoir pris le temps de vous prêter au jeu. Est-ce que vous voulez que je vous retire de notre liste de diffusion pour ne plus recevoir les communications de Simon & Manu?”';
+const SLACK='⇒ envoyer l\'adresse mail sur Slack à Manu pour désinscrire le prospect.';
+const AGENCE_Q='“ Vous savez que Simon & Manu ont créé la 1ère agence immobilière spécialisée en immeuble de rapport partout en France et qu\'ils peuvent vous aider?”';
+const AGENCE_S='Manu peut commencer par estimer votre immeuble. Si ça vous dit, je vous envoie un email récap qui vous explique comment ça marche. Dedans vous aurez les informations à nous communiquer pour l\'estimation”.';
+const EXCEL='⇒ penser à supprimer le fichier excel d\'estimation dans le mail récap';
+const RECO=a=>(a.p1v||(a.invest==='OUI'?'Pour ceux qui ont investi:':'Pour ceux qui n\'ont pas investi:'));
+
+const N={
+intro:{st:0,t:'1. Briser la glace',b:[
+ {t:'say',x:'« Bonjour {prenom}, c\'est {setter} d\'Acheter-un-immeuble, la formation en immobilier que vous avez suivie en {date}. Simon & Manu ont décidé de lancer le Baromètre de l\'Investisseur. On appelle les anciens élèves pour savoir ce que chacun est devenu: qui a acheté, qui est en cours, qui a mis le projet en pause… Ca prend quelques minutes. Vous avez un moment?'},
+ {t:'q',x:'“Alors, racontez-moi : depuis la formation, vous en êtes où niveau immobilier ?”'},
+ {t:'rel',h:'Relances possibles :',i:['“Ah bon, pourquoi?”','“Selon vous, qu\'est-ce qui a fait que vous n\'avez pas réussi à mettre en pratique”?']},
+ {t:'q',x:'“Vous avez acheté un immeuble?”'},
+ {t:'rel',h:'Relances possibles :',i:['“Ah ok. Vous avez acheté quoi”?']}],
+ f:[{k:'situation',type:'text',l:'Ce qu\'il a fait / acheté (va en commentaire)'}],
+ go:[{l:'N\'a pas investi',to:'obj',set:{invest:'NON',immeuble:'NON'}},{l:'A investi en locatif',to:'obj',set:{invest:'OUI',immeuble:'NON'}},{l:'A acheté un immeuble',to:'obj',set:{invest:'OUI',immeuble:'OUI'}}]},
+obj:{st:1,t:'2. L\'objectif de départ… et ce qu\'il y avait derrière',b:[
+ {t:'it',x:'C\'est le cœur de l\'appel : prendre son temps.'},
+ {t:'q',x:'« Et quand vous aviez décidé de vous former, c\'était quoi votre objectif au départ ? »'},
+ {t:'txt',x:'Il répondra souvent en termes immobiliers (« avoir 3 immeubles », « faire 2 000 € de cashflow »).'},
+ {t:'hl',x:'On va chercher l\'objectif de vie qu\'il y a derrière.'},
+ {t:'q',x:'“D\'accord, ça c\'est l\'objectif immobilier. Comme Simon & Manu le disent souvent, l\'immobilier c\'est pas une fin en soi, c\'est juste un moyen de parvenir à un objectif de vie. C\'était quoi le plan pour vous?”'},
+ {t:'rel',h:'Relances possibles (une ou deux, pas plus) :',i:['« C\'est-à-dire, concrètement ? »','« Pourquoi c\'était important pour vous, ça ? »','« Qu\'est-ce que ça aurait changé dans votre quotidien? »']},
+ {t:'it',x:'On cherche une vraie réponse de vie : quitter son job, passer plus de temps avec ses enfants, ne plus dépendre d\'un patron, préparer sa retraite, mettre ses proches à l\'abri… À noter mot pour mot : c\'est le pont vers la solution.'}],
+ f:[{k:'objInit',type:'chips',opts:OBJ,l:'Objectif de vie initial (menu du Sheet)'},{k:'objInitTxt',type:'text',l:'Ses mots exacts (vont en commentaire)'}],
+ go:[{l:'Continuer',s:'3. L\'objectif aujourd\'hui',to:'now'}]},
+now:{st:2,t:'3. L\'objectif aujourd\'hui',b:[
+ {t:'q',x:'« Et aujourd\'hui, ce projet-là, il est toujours d\'actualité ou ça a bougé ? »'}],
+ go:[{l:'OPTION 1',s:'Le prospect dit qu\'il n\'est plus intéressé par l\'immobilier',to:'nowNo',set:{still:'NON'}},{l:'OPTION 2',s:'Encore intéressé par l\'immobilier',to:'nowYes',set:{still:'OUI'}}]},
+nowNo:{st:2,t:'3. L\'objectif aujourd\'hui',b:[
+ {t:'lab',x:'OPTION 1: Le prospect dit qu\'il n\'est plus intéressé par l\'immobilier'},
+ {t:'hl',x:'Creuser pour comprendre ses croyances limitantes actuelles sur l\'immobilier. On va s\'en servir ensuite pour choisir vers quelle solution on l\'oriente.'},
+ {t:'rel',i:['“Ah d\'accord. Pourquoi vous n\'êtes plus intéressé par l\'immobilier?’','“Et c\'est quoi en particulier qui ne vous a pas plu”?']},
+ {t:'hl',x:'Recentrer sur l\'objectif de vie'},
+ {t:'rel',i:['“ Et c\'est quoi l\'objectif de vie aujourd\'hui”?','“Comment vous allez vous y prendre”?','“ Et si dans 2 ans (donner notion de durée) vous n\'y êtes pas arrivé, qu\'est-ce qui se passe?']}],
+ f:[{k:'objAct',type:'chips',opts:OBJ,l:'Objectif de vie actuel (menu du Sheet)'},{k:'objActTxt',type:'text',l:'Ses mots (vont en commentaire)'}],
+ go:[{l:'Continuer',s:'4. Challenges',to:'chal'}]},
+nowYes:{st:2,t:'3. L\'objectif aujourd\'hui',b:[
+ {t:'lab',x:'OPTION 2: Encore intéressé par l\'immobilier'},
+ {t:'rel',i:['“Super. C\'est quoi vos objectifs immo pour les 6 prochains mois?”','“ Et comment vous allez vous y prendre?”']}],
+ f:[{k:'objAct',type:'chips',opts:OBJ,l:'Objectif de vie actuel (menu du Sheet)'},{k:'objActTxt',type:'text',l:'Ses objectifs à 6 mois (vont en commentaire)'}],
+ go:[{l:'Continuer',s:'4. Challenges',to:'chal'}]},
+chal:{st:3,t:'4. Challenges',b:[
+ {t:'q',x:'« Qu\'est-ce qui vous freine aujourd\'hui pour y arriver ? »'},
+ {t:'it',x:'Laisser un silence. Ne pas proposer de réponse.'},
+ {t:'rel',h:'Relances possibles :',i:['« C\'est plus une question de temps, d\'argent, de méthode… ? »','« Qu\'est-ce que vous avez essayé pour l\'instant pour débloquer ça ? »','« Si vous aviez une baguette magique, qu\'est-ce que vous régleriez en premier ? »']}],
+ f:[{k:'chalTxt',type:'text',l:'Challenges actuels (colonne du Sheet)'}],
+ go:[{l:'Profil 1 ⇒ FCA',s:'Prospect qui est encore intéressé par l\'immobilier',to:'p1',rec:a=>a.still!=='NON'},{l:'Profil 2 ⇒ Produit vente immeuble',s:'Prospect qui a un immeuble et ne veut plus faire d\'immobilier',to:'p2',rec:a=>a.still==='NON'&&a.immeuble==='OUI'},{l:'Profil 3',s:'Prospect ne veut plus du tout faire d\'immobilier',to:'p3',rec:a=>a.still==='NON'&&a.immeuble!=='OUI'}]},
+p1:{st:4,t:H5,sub:P1,b:[
+ {t:'lab',x:a=>RECO(a)},
+ {t:'say',x:a=>RECO(a)==='Pour ceux qui ont investi:'
+  ?'« Ce que vous me racontez, on l\'entend souvent. Pas mal d\'anciens ont du locatif qui tourne, mais qui avance trop lentement par rapport à ce qu\'ils veulent vraiment – comme {objectif}. Et du coup, plusieurs se sont mis à l\'achat-revente d\'immeubles à la découpe. »'
+  :'« Ce que vous me racontez on l\'entend souvent. Certains anciens n\'ont pas réussi à obtenir les résultats qu\'ils voulaient avec le locatif parce que {freins}. Et du coup, plusieurs se sont mis à l\'achat-revente à la découpe. »'},
+ {t:'q',x:'« Est-ce que vous connaissez ? »'}],
+ f:[{k:'p1v',type:'chips',opts:['Pour ceux qui ont investi:','Pour ceux qui n\'ont pas investi:'],l:'Variante',def:a=>RECO(a)}],
+ go:[{l:'S\'il connaît',to:'p1Know'},{l:'S\'il ne connaît pas',to:'p1Expl'}]},
+p1Know:{st:4,t:H5,sub:P1,b:[
+ {t:'lab',x:'➢ S\'il connaît :'},
+ {t:'hl',x:'Lui faire verbaliser ce que ça veut dire pour lui pour être sûr de parler de la même chose. Préciser le concept s\'il se trompe en disant “Alors c\'est presque ça…”'},
+ {t:'q',x:'« Vous en pensez quoi ?'}],
+ go:[{l:'Prochaine étape',to:'p1Next'}]},
+p1Expl:{st:4,t:H5,sub:P1,b:[
+ {t:'lab',x:'➢ S\'il ne connaît pas :'},
+ {t:'say',x:EXPL},
+ {t:'q',x:'« Ça vous parlerait, ce genre de stratégie?”'}],
+ go:[{l:'Prochaine étape',to:'p1Next'}]},
+p1Next:{st:4,t:H5,sub:P1,set:{solution:'FCA'},b:[
+ {t:'lab',x:'Prochaine étape:'},
+ {t:'say',x:'« Simon a fait une formation qui explique toute la stratégie, avec des exemples concrets. Ca vous dit que je vous l\'offre? Comme ça, vous regardez quand vous avez une heure tranquille, et si ça vous parle, on en rediscute. »'}],
+ go:[{l:'Il accepte',s:'Formation offerte',to:'close',set:{issue:'Formation offerte envoyée'}},{l:'Pas le bon moment',to:'p1Later'},{l:'Pas intéressé',to:'unsub'}]},
+p1Later:{st:4,t:H5,sub:P1,set:{issue:'Pas le bon moment, formation envoyée'},b:[
+ {t:'lab',x:'Pas le bon moment :'},
+ {t:'say',x:'« Aucun souci, c\'est pas pour tout le monde ni pour tout de suite. Je vous l\'envoie quand même et vous le gardez sous le coude. »'}],
+ go:[{l:'6. Clôture de l\'appel',to:'close'}]},
+unsub:{st:4,t:H5,set:{issue:'Pas intéressé'},showMail:1,b:[
+ {t:'lab',x:'Pas intéressé :'},
+ {t:'say',x:UNSUB},
+ {t:'hl',x:SLACK}],
+ f:[{k:'unsub',type:'chips',opts:['OUI','NON'],l:'Il veut être retiré de la liste'}],
+ go:[{l:'6. Clôture de l\'appel',to:'close'}]},
+p2:{st:4,t:H5,sub:P2,set:{solution:'Vente d\'immeuble'},b:[],
+ go:[{l:'Immeuble pas encore en vente',to:'p2No'},{l:'Immeuble en vente',to:'p2Yes'}]},
+p2No:{st:4,t:H5,sub:P2,b:[
+ {t:'lab',x:'● Immeuble pas encore en vente:'},
+ {t:'q',x:'“Vous me disiez tout à l\'heure que les locataires, les travaux… ça vous pèse. Pourquoi vous ne mettez pas en vente votre immeuble si vous en avez marre?'},
+ {t:'say',x:AGENCE_Q+' '+AGENCE_S}],
+ go:[{l:'Ça l\'intéresse',s:'Email récap pour l\'estimation',to:'close',set:{issue:'Email récap estimation envoyé'}},{l:'Pas le bon moment',to:'p2Later'},{l:'Pas intéressé',to:'unsub'}]},
+p2Later:{st:4,t:H5,sub:P2,set:{issue:'Pas le bon moment, email récap envoyé'},b:[
+ {t:'lab',x:'Pas le bon moment :'},
+ {t:'say',x:'« Aucun souci si c\'est pas pour tout de suite. C\'est sans engagement vous savez :-). Je vous l\'envoie quand même et vous le gardez sous le coude. »'}],
+ go:[{l:'6. Clôture de l\'appel',to:'close'}]},
+p2Yes:{st:4,t:H5,sub:P2,b:[
+ {t:'lab',x:'● Immeuble en vente'},
+ {t:'q',x:'“ Ah d\'accord. Vous avez mis l\'immeuble en vente depuis combien de temps?”'},
+ {t:'q',x:'“ Et vous avez eu combien d\'offres pour le moment”:'}],
+ go:[{l:'Si un compromis en cours ou une offre acceptée',to:'p2C1'},{l:'Si pas d\'offres, pas de visites alors que c\'est en vente depuis + 1 mois',to:'p2C2'}]},
+p2C1:{st:4,t:H5,sub:P2,set:{issue:'Vente en cours (compromis), email récap envoyé'},b:[
+ {t:'hl',x:'Si un compromis en cours ou une offre acceptée'},
+ {t:'say',x:'⇒ “Félicitations, ça a l\'air bien engagé. J\'espère que ça va aller au bout!”'},
+ {t:'q',x:'“Vous saviez que Simon & Manu vendent aussi des immeubles partout en France?'},
+ {t:'say',x:'Ils ont créé la 1ère agence immobilière spécialisée en immeubles de rapport et développé le 1er site de publications d\'annonces spécial immeuble. acheter-un-immeuble.fr ça leur permet de diffuser les immeubles à une communauté de +60 000 investisseurs. Si ça vous dit, je vous envoie un email récap qui vous explique comment ça marche.'},
+ {t:'hl',x:EXCEL}],
+ go:[{l:'6. Clôture de l\'appel',to:'close'}]},
+p2C2:{st:4,t:H5,sub:P2,set:{issue:'En vente sans offre, estimation proposée'},b:[
+ {t:'hl',x:'Si pas d\'offres, pas de visites alors que c\'est en vente depuis + 1 mois'},
+ {t:'q',x:'⇒ “Ah bon, c\'est bizarre ça. Comment vous l\'expliquez? Et l\'agent immobilier, il a utilisé quelle méthodologie pour estimer votre immeuble?'},
+ {t:'q',x:AGENCE_Q},
+ {t:'say',x:AGENCE_S}],
+ go:[{l:'6. Clôture de l\'appel',to:'close'}]},
+p3:{st:4,t:H5,sub:P3,set:{solution:'Quel nouveau produit pour t\'aider?',issue:'Ne veut plus d\'immobilier'},b:[
+ {t:'say',x:'“ Merci {prenom} pour tout ce que vous venez de m\'expliquer. J\'en prends bonnes notes dans notre Baromètre. J\'ai une dernière question pour vous:'},
+ {t:'q',x:'« Et si Simon & Manu devaient créer un truc pour vous aider, là, maintenant, ce serait quoi ? »'}],
+ f:[{k:'idea',type:'text',l:'Sa réponse (va en commentaire)'}],
+ go:[{l:'6. Clôture de l\'appel',to:'close'}]},
+close:{st:5,t:'6. Clôture de l\'appel',chk:1,b:[
+ {t:'say',x:'“En tous cas je vous remercie sincèrement {prenom} d\'avoir pris le temps avec moi et je vous dis à très vite”.'}],
+ f:[{k:'solution',type:'chips',opts:SOL,l:'Solution mise en avant (menu du Sheet)'}]}
+};
+const OBJS=[['« C\'est trop risqué. »','« C\'est quoi qui te fait peur, précisément ? » → écouter → « C\'est justement ce que la webconf détaille : comment on sécurise une opération. »'],
+['« J\'ai pas assez d\'apport. »','« Ok. Tu sais comment c\'est financé en général, ce genre d\'opération ? La webconf en parle, ça pourrait te surprendre. »'],
+['« C\'est un truc de marchand de biens / de pro. »','« C\'est vrai que ça y ressemble. Plusieurs de nos élèves l\'ont fait en étant salariés, c\'est pour ça que je t\'en parle. »'],
+['« J\'ai pas le temps. »','« Je comprends. Elle dure environ [durée], tu peux la regarder en deux fois. »'],
+['« Je préfère le locatif, je veux du revenu régulier. »','« Carrément, c\'est complémentaire. Certains utilisent une découpe pour se constituer l\'apport de leurs prochains locatifs. Ça vaut le coup d\'y jeter un œil. »'],
+['« Je suis déjà sur un autre projet. »','« Top, c\'est quoi ? » → s\'intéresser → « Je t\'envoie quand même le lien, pour plus tard. »'],
+['« Vous voulez encore me vendre une formation. »','« Non, je t\'appelle vraiment pour prendre des nouvelles. Je t\'envoie juste le lien d\'une vidéo gratuite, tu regardes ou pas, c\'est toi qui vois. »']];
+
+
+$('#obList').innerHTML=OBJS.map(o=>`<div class="ob"><b>${esc(o[0])}</b>${esc(o[1])}</div>`).join('');
+
+/* ---------- État ---------- */
+let live=false,loading=true,tab='todo',contacts=[],pending=null;
+let done=LS.get('baro.done',{}),cur=LS.get('baro.cur',null);
+let S=LS.get('baro.state',null);
+const fresh=()=>({path:['intro'],a:{},note:'',fold:{},tick:{}});
+if(!S||!S.path||!N[S.path[S.path.length-1]])S=fresh();S.fold=S.fold||{};S.tick=S.tick||{};
+const contact=()=>contacts.find(c=>c.id===cur)||null;
+const save=()=>{LS.set('baro.state',S);LS.set('baro.cur',cur)};
+
+const MOIS=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+function fmtDate(s){s=String(s||'').trim();const m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);if(!m)return s;
+ let y=+m[3];y=y<100?2000+y:y;let mo=+m[1],d=+m[2];if(mo>12){[mo,d]=[d,mo]}return `${MOIS[mo-1]} ${y}`}
+const today=()=>{const d=new Date();return `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${String(d.getFullYear()).slice(2)}`};
+const objTxt=a=>a.objInitTxt||a.objInit||'';
+const chalTxt=a=>[...(a.chal||[]),a.chalTxt].filter(Boolean).join(', ');
+function fill(t,a){const c=contact()||{};
+ const v={prenom:c.prenom,date:fmtDate(c.date),produit:c.produit,setter:c.setter,objectif:objTxt(a),freins:chalTxt(a)};
+ const lab={prenom:'prénom',date:'date d\'inscription formation',setter:'prénom',objectif:'reprendre son objectif de vie',freins:'reprendre les raisons de son échec'};
+ return esc(t).replace(/\{(\w+)\}/g,(_,k)=>v[k]?`<span class="var">${esc(v[k])}</span>`:`<i class="ph">[${lab[k]}]</i>`)}
+const plain=h=>h.replace(/<[^>]+>/g,'').replace(/&#39;/g,"'").replace(/&quot;/g,'"').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&');
+const $$=s=>[...document.querySelectorAll(s)];
+const CHEV='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>';
+
+/* ---------- Carte ---------- */
+const curId=()=>S.path[S.path.length-1];
+function render(dir){
+ const id=curId(),n=N[id],a=S.a;
+ if(n.set)Object.assign(a,n.set);
+ (n.f||[]).forEach(f=>{if(f.def&&a[f.k]==null)a[f.k]=f.def(a)});
+ const st=n.st;
+ $('#prog').innerHTML=STEPS.map((s,i)=>`<i class="${i===st?'o':i<st?'d':''}"></i>`).join('');
+ let h=`<div class="crumb">${S.path.length>1?`<button class="back" id="bBack"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m15 18-6-6 6-6"/></svg>Retour <kbd>←</kbd></button>`:''}<span class="cap">Étape ${st+1} sur 6</span></div>`;
+ h+=`<h2>${esc(n.t)}</h2>`+(n.sub?`<p class="sub">${esc(n.sub)}</p>`:'');
+ (n.b||[]).forEach((bl,bi)=>{const x=typeof bl.x==='function'?bl.x(a):bl.x;
+  if(bl.t==='say'){const html=fill(x,a),fk=id+':'+bi;h+=`<div class="say ${S.fold[fk]?'fold':''}"><button data-s="${bi}" aria-expanded="${!S.fold[fk]}" data-peek="${esc(plain(html))}">À dire ${CHEV}</button><div>${html}</div></div>`}
+  else if(bl.t==='q')h+=`<p class="q">${fill(x,a)}</p>`;
+  else if(bl.t==='hl')h+=`<p class="hl"><mark>${esc(x)}</mark></p>`;
+  else if(bl.t==='it')h+=`<p class="it">${esc(x)}</p>`;
+  else if(bl.t==='txt')h+=`<p class="txt">${esc(x)}</p>`;
+  else if(bl.t==='lab')h+=`<p class="labl">${esc(x)}</p>`;
+  else if(bl.t==='rel')h+=`${bl.h?`<p class="relh">${esc(bl.h)}</p>`:''}<ul class="rel">${bl.i.map((r,ii)=>{const k=id+':'+bi+'-'+ii;return `<li><button data-r="${bi}-${ii}" class="${S.tick[k]?'done':''}" aria-pressed="${!!S.tick[k]}">${fill(r,a)}</button></li>`}).join('')}</ul>`});
+ if(n.showMail){const c=contact();h+=`<div class="fld"><span class="lb">Email pour Manu (Slack)</span>${c&&c.email?`<button class="chip" id="bMail">${esc(c.email)} · copier</button>`:'<span class="cap">Pas d\'email sur cette ligne</span>'}</div>`}
+ (n.f||[]).forEach(f=>{
+  if(f.type==='chips'){const val=a[f.k];h+=`<div class="fld"><span class="lb">${f.l}</span><div class="chips">${f.opts.map(o=>`<button class="chip ${(f.multi?(val||[]).includes(o):val===o)?'on':''}" data-k="${f.k}" data-v="${esc(o)}" data-m="${f.multi?1:0}" aria-pressed="${f.multi?(val||[]).includes(o):val===o}">${esc(o)}</button>`).join('')}</div></div>`}
+  else h+=`<div class="fld"><label for="f_${f.k}">${f.l}</label><input id="f_${f.k}" data-t="${f.k}" value="${esc(a[f.k]||'')}"></div>`});
+ if(n.chk){const it=[['Envoyer email récap depuis Front',1],['⇒ penser à supprimer le fichier excel d\'estimation dans le mail récap',S.path.includes('p2C1')],['⇒ envoyer l\'adresse mail sur Slack à Manu pour désinscrire le prospect.',a.unsub==='OUI'],['Compléter le CRM (bouton ci-dessous)',1]].filter(x=>x[1]);
+  h+=`<ul class="chk">${it.map(x=>`<li><label><input type="checkbox"> ${x[0]}</label></li>`).join('')}</ul>
+  <button class="btn" id="bSave2"><span class="t">${live&&contact()&&contact().row?'Enregistrer et passer au suivant':'Copier la ligne pour le Sheet'}</span><kbd style="border-color:rgba(255,255,255,.6)">S</kbd></button><p class="err-msg" id="saveErr2" role="alert"></p>`}
+ if(n.go)h+=`<div class="go">${n.go.map((g,i)=>{const r=g.rec&&g.rec(a);return `<button data-i="${i}" class="${r?'rec':''}"><span>${esc(g.l)}</span>${g.s||r?`<small>${esc(g.s||'')}${r?(g.s?' · ':'')+'suggéré':''}</small>`:''}<kbd>${i+1}</kbd></button>`}).join('')}</div>`;
+ const card=$('#card');card.innerHTML=h;card.className='card';
+ if(dir){void card.offsetWidth;card.classList.add(dir)}
+ renderSum();save();
+}
+function goTo(to){S.path.push(to);render('fwd');window.scrollTo({top:0,behavior:'smooth'})}
+function back(){if(S.path.length>1){S.path.pop();render('bwd')}}
+$('#card').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ const id=curId(),n=N[id];
+ if(b.id==='bBack')return back();
+ if(b.dataset.s!=null){const fk=id+':'+b.dataset.s;S.fold[fk]=!S.fold[fk];b.parentNode.classList.toggle('fold',S.fold[fk]);b.setAttribute('aria-expanded',!S.fold[fk]);save();return}
+ if(b.id==='bMail')return copy(contact().email,'Email copié');
+ if(b.id==='bSave2')return saveSheet(b,$('#saveErr2'));
+ if(b.dataset.r!=null){const k=id+':'+b.dataset.r;S.tick[k]=!S.tick[k];b.classList.toggle('done',S.tick[k]);b.setAttribute('aria-pressed',S.tick[k]);
+  if(S.tick[k])$$('#card .say').forEach(s=>{const bb=s.firstElementChild;if(!S.fold[id+':'+bb.dataset.s]){S.fold[id+':'+bb.dataset.s]=1;s.classList.add('fold');bb.setAttribute('aria-expanded','false')}});save();return}
+ if(b.dataset.k){const k=b.dataset.k,v=b.dataset.v;
+  if(b.dataset.m==='1'){const arr=S.a[k]||[];S.a[k]=arr.includes(v)?arr.filter(x=>x!==v):[...arr,v]}else S.a[k]=S.a[k]===v?undefined:v;
+  if(k==='p1v')return render();
+  b.parentNode.querySelectorAll('.chip').forEach(c=>{const on=b.dataset.m==='1'?(S.a[k]||[]).includes(c.dataset.v):S.a[k]===c.dataset.v;c.classList.toggle('on',on);c.setAttribute('aria-pressed',on)});renderSum();save();return}
+ if(b.dataset.i!=null){const g=n.go[+b.dataset.i];if(g.set)Object.assign(S.a,g.set);goTo(g.to)}
+});
+$('#card').addEventListener('input',e=>{const k=e.target.dataset.t;if(k){S.a[k]=e.target.value;renderSum();save()}});
+
+/* ---------- Réponses ---------- */
+function newCom(){const a=S.a;
+ return [`Appel le ${today()}`,a.issue,a.situation&&`Situation : ${a.situation}`,a.objInitTxt&&`Objectif initial : « ${a.objInitTxt} »`,a.objActTxt&&`Objectif actuel : « ${a.objActTxt} »`,a.idea&&`Idée : ${a.idea}`,a.unsub==='OUI'&&'Désinscription demandée',S.note].filter(Boolean).join('. ')}
+function cols(prev){const a=S.a,c=contact()||{};
+ return [['Client a investi ?',a.invest||''],['A acheté un immeuble ?',a.immeuble||''],['Objectif de vie initial',a.objInit||''],['Objectif de vie actuel',a.objAct||''],['Challenges actuels',chalTxt(a)],['Solution mise en avant',a.solution||''],['Commentaires',[prev!=null?prev:c.comment,newCom()].filter(Boolean).join(' | ')]]}
+function renderSum(){const C=cols();C[6][1]=newCom();const f=C.slice(0,6).filter(x=>x[1]).length;
+ $('#cnt').textContent=`${f} sur 6`;
+ $('#sum').innerHTML=C.map(([k,v],i)=>`<li class="${v&&(i<6||v.length>18)?'f':''}"><i></i><span>${k}</span><b>${v?esc(v):'À noter'}</b></li>`).join('')}
+const tsvCell=v=>/[\t\n"]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;
+function copyRow(){copy(cols().map(x=>tsvCell(x[1].replace(/\n/g,' '))).join('\t'),'Ligne copiée : colle-la dans « Client a investi ? »');markDone()}
+function markDone(){if(cur){done[cur]=1;LS.set('baro.done',done)}}
+function copy(t,msg){(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast(msg||'Copié')).catch(()=>{const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast(msg||'Copié')}catch(e){toast('Copie impossible')}ta.remove()})}
+let tt;function toast(m,act,ms){const t=$('#toast');t.innerHTML='';const s=document.createElement('span');s.textContent=m;t.appendChild(s);
+ if(act){const b=document.createElement('button');b.textContent=act.label;b.onclick=()=>{clearTimeout(tt);t.classList.remove('on');act.fn()};t.appendChild(b)}
+ t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),ms||2400)}
+$('#bRow').onclick=copyRow;
+$('#bTxt').onclick=()=>{const c=contact();copy((c?`${c.prenom} ${c.nom}\n`:'')+cols().map(x=>`${x[0]} : ${x[1]||'—'}`).join('\n'))};
+$('#note').value=S.note||'';$('#note').oninput=e=>{S.note=e.target.value;renderSum();save()};
+
+/* ---------- Google Sheet (via /api) ---------- */
+let code=LS.get('baro.code','');
+async function api(path,body){let r;
+ try{r=await fetch('/api/'+path,{method:body?'POST':'GET',cache:'no-store',headers:{'x-access-code':code,...(body?{'content-type':'application/json'}:{})},body:body?JSON.stringify(body):undefined})}
+ catch(e){throw{status:0}}
+ let d={};try{d=await r.json()}catch(e){}
+ if(!r.ok)throw{status:r.status,message:d.error};return d}
+const uncertain=e=>!e.status||e.status>=500;
+function errMsg(e){if(e.status===401)return 'Code d\'accès incorrect.';if(e.status===409)return 'Cette ligne a changé dans le Sheet. Recharge la file avant d\'enregistrer.';
+ return e.message||(e.status?`Erreur du serveur (${e.status}).`:'Connexion impossible. Vérifie ta connexion internet.')}
+function setStat(t,err){const s=$('#stat');s.textContent=t;s.classList.toggle('err',!!err)}
+function showGate(msg){const g=$('#gate'),er=$('#gateErr');g.classList.add('on');er.textContent=msg||'';er.classList.toggle('on',!!msg);$('#gateIn').value='';setTimeout(()=>$('#gateIn').focus(),0)}
+$('#gateF').onsubmit=e=>{e.preventDefault();const v=$('#gateIn').value.trim();if(!v)return;code=v;LS.set('baro.code',code);$('#gate').classList.remove('on');loadSheet()};
+async function loadSheet(){if(!code){showGate();setStat('Code d\'accès requis.',1);return}
+ loading=true;renderList();setStat('Lecture du Google Sheet…');
+ try{const d=await api('contacts');
+  contacts=d.contacts.map(o=>({...o,id:'r'+o.row}));
+  live=true;const t=new Date(d.readAt||Date.now());
+  setStat(`Synchronisé avec le Sheet à ${String(t.getHours()).padStart(2,'0')}h${String(t.getMinutes()).padStart(2,'0')}`);
+  if(cur&&!contact())cur=null;
+ }catch(e){live=false;if(e.status===401)showGate('Code d\'accès incorrect.');setStat(errMsg(e),1)}
+ loading=false;renderList();head();render();}
+let busy=false;
+const CHECK='<svg class="chkic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+async function saveSheet(btn,errEl){const c=contact();btn=btn||$('#bSave');errEl=errEl||$('#saveErr');
+ errEl.classList.remove('on');
+ if(!c){fail(btn,errEl,'Choisis d\'abord la personne appelée dans la file.');return}
+ if(!live||!c.row){copyRow();return}
+ if(busy)return;busy=true;const t=btn.querySelector('.t'),lbl=t.textContent;btn.disabled=true;t.textContent='Enregistrement…';
+ try{const v=cols().slice(0,6).map(x=>x[1]||null);
+  const d=await api('save',{row:c.row,email:c.email,prenom:c.prenom,values:v,comment:newCom()});
+  c.comment=d.comment;c.treated=true;c.tried=false;markDone();renderList();
+  btn.classList.add('okd');t.innerHTML=CHECK+' Enregistré';requestAnimationFrame(()=>t.querySelector('.chkic').classList.add('in'));
+  setTimeout(()=>{busy=false;btn.disabled=false;nextContact(`Ligne ${c.row} enregistrée.`)},900);return;
+ }catch(e){t.textContent=lbl;
+  fail(btn,errEl,uncertain(e)?`Résultat incertain. Vérifie la ligne ${c.row} dans le Sheet avant de réessayer.`:errMsg(e));
+  if(e.status===401)showGate('Code d\'accès incorrect. Rien n\'a été écrit.')}
+ btn.disabled=false;busy=false}
+function fail(btn,errEl,msg){errEl.textContent=msg;errEl.classList.add('on');btn.classList.remove('shake');void btn.offsetWidth;btn.classList.add('shake')}
+
+/* Sans réponse : 5 s pour annuler avant l'écriture */
+function noAnswer(){const c=contact();if(!c){toast('Choisis d\'abord la personne appelée');return}
+ if(pending)flushPending();
+ const line=`Appel le ${today()} sans réponse`;
+ pending={c,line,timer:setTimeout(flushPending,5000)};
+ nextContact();
+ toast(`Sans réponse noté pour ${c.prenom} ${c.nom}`,{label:'Annuler',fn:()=>{clearTimeout(pending.timer);const p=pending;pending=null;pick(p.c.id);toast('Annulé, rien n\'a été écrit')}},5000)}
+async function flushPending(){const p=pending;if(!p)return;pending=null;clearTimeout(p.timer);const c=p.c;
+ if(!live||!c.row){copy([c.comment,p.line].filter(Boolean).join(' | '),'Commentaire copié : colle-le dans « Commentaires »');return}
+ try{const d=await api('no-answer',{row:c.row,email:c.email,prenom:c.prenom});
+  c.comment=d.comment;c.tried=true;done[c.id]=1;LS.set('baro.done',done);renderList();
+ }catch(e){if(e.status===401)showGate('Code d\'accès incorrect. « Sans réponse » n\'a pas été écrit.');
+  toast(e.status===409?`${c.prenom} ${c.nom} : la ligne a changé, rien n'a été écrit`:uncertain(e)?`${c.prenom} ${c.nom} : résultat incertain. Vérifie la ligne ${c.row} dans le Sheet avant de réessayer.`:`${c.prenom} ${c.nom} : ${errMsg(e)}`,null,5000)}}
+
+/* ---------- File d'appels ---------- */
+const order=(x,y)=>(x.tried-y.tried)||(x.prio||'9').localeCompare(y.prio||'9')||(x.row||0)-(y.row||0);
+function renderList(){
+ const todo=contacts.filter(c=>!c.treated),fait=contacts.filter(c=>c.treated);
+ $('#tabs').innerHTML=[['todo',`À appeler · ${todo.length}`],['done',`Traités · ${fait.length}`]].map(([k,l])=>`<button class="${tab===k?'on':''}" data-tab="${k}" aria-pressed="${tab===k}">${l}</button>`).join('');
+ if(loading&&!contacts.length){$('#ctList').innerHTML='<div class="sk"></div>'.repeat(6);return}
+ const q=$('#q').value.toLowerCase().trim();
+ const L=(tab==='todo'?todo:fait).filter(c=>!q||[c.prenom,c.nom,c.ville,c.produit].join(' ').toLowerCase().includes(q)).sort(order);
+ let empty='';
+ if(!contacts.length)empty='<div class="empty">Aucun contact chargé.<br>Recharge le Sheet.</div>';
+ else if(q&&!L.length)empty=`<div class="empty">Personne ne correspond à « ${esc(q)} ».</div>`;
+ else if(tab==='todo'&&!L.length)empty='<div class="empty">Tous les contacts sont traités.<br><button class="btn alt" data-reload>Recharger le Sheet</button></div>';
+ else if(!L.length)empty='<div class="empty">Aucun contact traité pour l\'instant.</div>';
+ $('#ctList').innerHTML=empty||L.map(c=>`<button class="ct ${c.id===cur?'sel':''}" data-id="${esc(c.id)}"><b>${esc(c.prenom)} ${esc(c.nom)}</b><em class="p ${c.prio==='1'?'p1':''}">P${esc(c.prio||'?')}</em><span>${esc(c.produit)} · ${esc(fmtDate(c.date))}</span>${c.tried&&c.comment?`<span class="tr">${esc(c.comment.split(' | ').pop())}</span>`:''}</button>`).join('')}
+$('#tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b){tab=b.dataset.tab;renderList()}};
+$('#q').oninput=renderList;
+$('#ctList').onclick=e=>{if(e.target.closest('[data-reload]'))return loadSheet();const b=e.target.closest('.ct');if(b){pick(b.dataset.id);closeAll()}};
+function pick(id){cur=id;S=fresh();$('#note').value='';head();render('fwd');renderList();window.scrollTo({top:0})}
+function head(){const c=contact();$('#cName').textContent=c?`${c.prenom} ${c.nom}`:'Aucun contact';
+ $('#cMeta').textContent=c?[c.tel,c.ville,c.prio&&'P'+c.prio,c.row&&'ligne '+c.row].filter(Boolean).join(' · '):'Choisis une personne dans la file';
+ const s=$('#bSave');s.classList.remove('okd');s.querySelector('.t').textContent=live&&c&&c.row?'Enregistrer dans le Sheet':'Copier la ligne pour le Sheet';
+ $('#saveErr').classList.remove('on')}
+function nextContact(msg){markDone();const pid=pending&&pending.c.id;
+ const n=contacts.filter(c=>!c.treated&&!done[c.id]&&c.id!==cur&&c.id!==pid).sort(order)[0];
+ if(n){pick(n.id);if(msg)toast(`${msg} Suivant : ${n.prenom} ${n.nom}`)}else{cur=null;S=fresh();head();render();if(msg)toast(`${msg} Plus personne à appeler.`)}}
+
+/* ---------- Panneaux, raccourcis ---------- */
+const scrim=$('#scrim');
+function openPanel(el){closeAll();el.classList.add('on');scrim.classList.add('on')}
+function closeAll(){['#queue','#dObj'].forEach(s=>$(s).classList.remove('on'));scrim.classList.remove('on');$('#tip').classList.remove('on');$('#bTip').setAttribute('aria-expanded','false')}
+scrim.onclick=closeAll;
+$('#bQueue').onclick=()=>openPanel($('#queue'));
+$('#bObj').onclick=()=>openPanel($('#dObj'));
+$('#dObj').addEventListener('click',e=>{if(e.target.closest('[data-close]'))closeAll()});
+$('#bTip').onclick=e=>{e.stopPropagation();const t=$('#tip'),on=!t.classList.contains('on');t.classList.toggle('on',on);$('#bTip').setAttribute('aria-expanded',on)};
+document.addEventListener('click',e=>{if(!e.target.closest('#tip'))$('#tip').classList.remove('on')});
+$('#bSave').onclick=()=>saveSheet();
+$('#bMiss').onclick=noAnswer;
+$('#bReload').onclick=loadSheet;
+$('#bReset').onclick=()=>{S=fresh();$('#note').value='';render('bwd')};
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'){closeAll();return}
+ if($('#gate').classList.contains('on'))return;
+ if(e.metaKey||e.ctrlKey||e.altKey||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return;
+ const n=N[curId()];
+ if(/^[1-9]$/.test(e.key)&&n.go&&n.go[+e.key-1]){e.preventDefault();const g=n.go[+e.key-1];if(g.set)Object.assign(S.a,g.set);goTo(g.to)}
+ else if(e.key==='Enter'&&n.go&&n.go.length===1&&e.target===document.body){e.preventDefault();goTo(n.go[0].to)}
+ else if(e.key==='ArrowLeft'||e.key==='Backspace'){e.preventDefault();back()}
+ else if(e.key==='s'||e.key==='S'){e.preventDefault();n.chk?saveSheet($('#bSave2'),$('#saveErr2')):saveSheet()}
+ else if(e.key==='o'||e.key==='O'){e.preventDefault();openPanel($('#dObj'))}
+});
+
+head();render();renderList();loadSheet();
+
+}
+</script>
+</body>
+</html>

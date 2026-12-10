@@ -1,0 +1,11 @@
+{
+  "name": "barometre-guide-appel",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "24.x"
+  },
+  "dependencies": {
+    "googleapis": "^191.0.0"
+  }
+}
