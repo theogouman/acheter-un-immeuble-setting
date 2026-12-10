@@ -59,7 +59,9 @@ kbd{font:500 12px/16px Geist,sans-serif;border:1px solid currentColor;border-rad
   <div class="who"><b id="cName">Aucun contact</b><span class="meta"><button class="tel" id="bTel" title="Copier le numéro" hidden><span id="telTxt"></span><svg id="telIc" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg></button><span class="cap" id="cMeta"></span></span></div>
   <div class="tip" id="tip"><button class="tb" id="bTip" aria-expanded="false" aria-label="Règle d'or"><span aria-hidden="true">80 %</span><span class="lbl">Règle d'or</span></button>
     <div class="tip-pop" role="tooltip"><b>Règle d'or :</b> le client parle 80 % du temps. On relance, on ne présente pas.<br><b>Durée :</b> 15 à 20 minutes – ton détendu, vouvoiement.</div></div>
-  <button class="tb" id="bMiss" title="Noter « sans réponse » pour ce contact"><span class="lbl">Sans réponse</span><span class="sm" aria-hidden="true">NRP</span></button>
+  <button class="tb" data-quick="0" title="N'a pas décroché : noter et terminer"><span class="lbl">Pas décroché</span><span class="sm" aria-hidden="true">NRP</span></button>
+  <button class="tb" data-quick="1" title="Indisponible pour échanger : noter et terminer"><span class="lbl">Indisponible</span><span class="sm" aria-hidden="true">Indispo</span></button>
+  <button class="tb" data-quick="2" title="Numéro incorrect : noter et terminer"><span class="lbl">N° incorrect</span><span class="sm" aria-hidden="true">N° ✕</span></button>
   <button class="tb" id="bObj" aria-label="Objections"><svg class="sm" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg><span class="lbl">Objections</span><kbd>O</kbd></button>
 </header>
 <div class="prog" id="prog" aria-hidden="true"></div>
@@ -77,7 +79,9 @@ body.ended .app{grid-template-columns:minmax(0,1fr)}
 .crmh h1{margin:0;font-size:30px;line-height:36px;font-weight:600}
 .crmh .btn{width:auto;padding:8px 16px}
 .crmbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;position:sticky;top:0;z-index:5;background:var(--page);padding:8px 0}
-.crmbar .seg{flex:0 1 360px}
+.crmbar .seg{flex:1 1 100%;overflow-x:auto;scrollbar-width:none}
+.crmbar .seg::-webkit-scrollbar{display:none}
+.crmbar .seg button{flex:1 0 auto;padding:0 12px;white-space:nowrap}
 .crmbar input{flex:1 1 220px;width:auto;min-height:44px;background:var(--card);border-color:var(--cardl)}
 .crm .icob{background:var(--card);border-color:var(--cardl)}
 .crm .icob:hover{background:var(--zone)}
@@ -100,8 +104,6 @@ body.ended .app{grid-template-columns:minmax(0,1fr)}
 .ct .p.p1{color:var(--red);border-color:color-mix(in srgb,var(--red) 40%,transparent)}
 .ct span{font-size:14px;line-height:20px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ct .tr{margin-top:auto;padding-top:8px;font-size:12px;line-height:16px;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-.ct .tag{align-self:flex-start;margin-top:auto;font-size:12px;line-height:16px;font-weight:600;border-radius:4px;padding:2px 6px;background:var(--cobz);color:var(--cob)}
-.ct .tag.ok{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}
 .sk{height:132px;border-radius:var(--r-lg);background:linear-gradient(90deg,var(--card) 0,var(--cardl) 50%,var(--card) 100%);background-size:200% 100%;animation:sh 1.2s linear infinite}
 @keyframes sh{to{background-position:-200% 0}}
 .empty{grid-column:1/-1;padding:48px 8px;text-align:center;font-size:14px;line-height:20px;color:var(--mute)}
@@ -397,7 +399,8 @@ const OBJS=[['« C\'est trop risqué. »','« C\'est quoi qui te fait peur, pré
 $('#obList').innerHTML=OBJS.map(o=>`<div class="ob"><b>${esc(o[0])}</b>${esc(o[1])}</div>`).join('');
 
 /* ---------- État ---------- */
-let live=false,loading=true,tab='todo',contacts=[],pending=null,ended=null,lim=60,booted=false;
+const STATUTS=['À appeler','N\'a pas décroché','Indisponible pour échanger','Numéro incorrect','Enrichi'],TABLAB=['À appeler','Pas décroché','Indisponible','N° incorrect','Enrichi'];
+let live=false,loading=true,tab=0,contacts=[],pending=null,ended=null,lim=60,booted=false;
 let done=LS.get('baro.done',{}),cur=LS.get('baro.cur',null);
 let S=LS.get('baro.state',null);
 const fresh=()=>({path:['intro'],a:{},note:'',fold:{},tick:{}});
@@ -516,7 +519,7 @@ async function saveSheet(btn,errEl){const c=contact();btn=btn||$('#bSave');errEl
  if(busy)return;busy=true;const t=btn.querySelector('.t'),lbl=t.textContent;btn.disabled=true;t.textContent='Enregistrement…';
  try{const v=cols().slice(0,6).map(x=>x[1]||null);
   const d=await api('save',{row:c.row,email:c.email,prenom:c.prenom,values:v,comment:newCom()});
-  c.comment=d.comment;c.treated=true;c.tried=false;markDone();renderList();
+  c.comment=d.comment;c.statut=d.statut;markDone();renderList();
   btn.classList.add('okd');t.innerHTML=CHECK+' Enregistré';requestAnimationFrame(()=>t.querySelector('.chkic').classList.add('in'));
   setTimeout(()=>{busy=false;btn.disabled=false;finish(c,`Ligne ${c.row} enregistrée dans le Sheet.`)},900);return;
  }catch(e){t.textContent=lbl;
@@ -524,49 +527,47 @@ async function saveSheet(btn,errEl){const c=contact();btn=btn||$('#bSave');errEl
  btn.disabled=false;busy=false}
 function fail(btn,errEl,msg){errEl.textContent=msg;errEl.classList.add('on');btn.classList.remove('shake');void btn.offsetWidth;btn.classList.add('shake')}
 
-/* Sans réponse : 5 s pour annuler avant l'écriture */
-function noAnswer(){const c=contact();if(!c){toast('Choisis d\'abord la personne appelée');return}
+/* Issues rapides (pas décroché, indisponible, numéro incorrect) : 5 s pour annuler avant l'écriture */
+const QUICK=[1,2,3].map(i=>STATUTS[i]);
+function quick(statut){const c=contact();if(!c){toast('Choisis d\'abord la personne appelée');return}
  if(pending)flushPending();
- const line=`Appel le ${today()} sans réponse`;
- pending={c,line,timer:setTimeout(flushPending,5000)};
- finish(c,'« Sans réponse » noté. Il sera écrit dans le Sheet dans 5 secondes.');
- toast(`Sans réponse noté pour ${c.prenom} ${c.nom}`,{label:'Annuler',fn:()=>{clearTimeout(pending.timer);const p=pending;pending=null;openCall(p.c.id);toast('Annulé, rien n\'a été écrit')}},5000)}
+ pending={c,statut,timer:setTimeout(flushPending,5000)};
+ finish(c,`« ${statut} » noté. Il sera écrit dans le Sheet dans 5 secondes.`);
+ toast(`${statut} : ${c.prenom} ${c.nom}`,{label:'Annuler',fn:()=>{clearTimeout(pending.timer);const p=pending;pending=null;openCall(p.c.id);toast('Annulé, rien n\'a été écrit')}},5000)}
 async function flushPending(){const p=pending;if(!p)return;pending=null;clearTimeout(p.timer);const c=p.c;
- if(!live){toast(`${c.prenom} ${c.nom} : Sheet non chargé, « sans réponse » n'a pas été écrit`,null,5000);return}
- try{const d=await api('no-answer',{row:c.row,email:c.email,prenom:c.prenom});
-  c.comment=d.comment;c.tried=true;done[c.id]=1;LS.set('baro.done',done);renderList();
+ if(!live){toast(`${c.prenom} ${c.nom} : Sheet non chargé, « ${p.statut} » n'a pas été écrit`,null,5000);return}
+ try{const d=await api('status',{row:c.row,email:c.email,prenom:c.prenom,statut:p.statut});
+  c.comment=d.comment;c.statut=d.statut;done[c.id]=1;LS.set('baro.done',done);renderList();
  }catch(e){toast(e.status===409?`${c.prenom} ${c.nom} : la ligne a changé, rien n'a été écrit`:uncertain(e)?`${c.prenom} ${c.nom} : résultat incertain. Vérifie la ligne ${c.row} dans le Sheet avant de réessayer.`:`${c.prenom} ${c.nom} : ${errMsg(e)}`,null,5000)}}
 
 /* ---------- CRM (galerie) ---------- */
-const order=(x,y)=>(x.tried-y.tried)||(x.prio||'9').localeCompare(y.prio||'9')||(x.row||0)-(y.row||0);
+const order=(x,y)=>(x.prio||'9').localeCompare(y.prio||'9')||(x.row||0)-(y.row||0);
 function renderList(){
- const todo=contacts.filter(c=>!c.treated),fait=contacts.filter(c=>c.treated);
- renderTabs(todo.length,fait.length);
+ renderTabs(STATUTS.map(st=>contacts.filter(c=>c.statut===st).length));
  const more=$('#bMore');more.hidden=true;
  if(loading&&!contacts.length){$('#ctList').innerHTML='<div class="sk"></div>'.repeat(9);return}
  const q=$('#q').value.toLowerCase().trim();
- const L=(tab==='todo'?todo:fait).filter(c=>!q||[c.prenom,c.nom,c.ville,c.produit,c.tel,c.email].join(' ').toLowerCase().includes(q)).sort(order);
+ const L=contacts.filter(c=>c.statut===STATUTS[tab]).filter(c=>!q||[c.prenom,c.nom,c.ville,c.produit,c.tel,c.email].join(' ').toLowerCase().includes(q)).sort(order);
  let empty='';
  if(!contacts.length)empty='<div class="empty">Aucun contact chargé.<br><button class="btn alt" data-reload>Recharger le Sheet</button></div>';
  else if(q&&!L.length)empty=`<div class="empty">Personne ne correspond à « ${esc(q)} ».</div>`;
- else if(tab==='todo'&&!L.length)empty='<div class="empty">Tous les contacts sont traités.<br><button class="btn alt" data-reload>Recharger le Sheet</button></div>';
- else if(!L.length)empty='<div class="empty">Aucun contact traité pour l\'instant.</div>';
+ else if(tab===0&&!L.length)empty='<div class="empty">Plus personne à appeler.<br><button class="btn alt" data-reload>Recharger le Sheet</button></div>';
+ else if(!L.length)empty=`<div class="empty">Aucun contact « ${esc(STATUTS[tab])} ».</div>`;
  $('#ctList').innerHTML=empty||L.slice(0,lim).map(card).join('');
  if(!empty&&L.length>lim){more.hidden=false;more.textContent=`Afficher plus (${L.length-lim} restants)`}}
-function renderTabs(nTodo,nDone){const T=$('#tabs');
- if(!T.querySelector('.pill'))T.innerHTML='<i class="pill" aria-hidden="true"></i><button data-tab="todo"></button><button data-tab="done"></button>';
- const lab={todo:`À appeler · ${nTodo}`,done:`Traités · ${nDone}`};
- T.querySelectorAll('button').forEach(b=>{const on=b.dataset.tab===tab;b.textContent=lab[b.dataset.tab];b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+function renderTabs(n){const T=$('#tabs');
+ if(!T.querySelector('.pill'))T.innerHTML='<i class="pill" aria-hidden="true"></i>'+TABLAB.map((l,i)=>`<button data-tab="${i}" title="${esc(STATUTS[i])}"></button>`).join('');
+ T.querySelectorAll('button').forEach(b=>{const i=+b.dataset.tab,on=i===tab;b.textContent=`${TABLAB[i]} · ${n[i]}`;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
  movePill()}
 function movePill(){const T=$('#tabs'),b=T.querySelector('button.on'),pl=T.querySelector('.pill');if(!b||!pl||!b.offsetWidth)return;
  pl.style.width=b.offsetWidth+'px';pl.style.transform=`translateX(${b.offsetLeft}px)`;
  if(!T.classList.contains('ready'))requestAnimationFrame(()=>T.classList.add('ready'))}
 addEventListener('resize',()=>{const T=$('#tabs');T.classList.remove('ready');movePill()});
-function card(c){const tag=c.id===cur?'<i class="tag">En cours</i>':done[c.id]&&!c.treated?'<i class="tag ok">Appelé aujourd\'hui</i>':'';
+function card(c){
  return `<button class="ct" data-id="${esc(c.id)}"><span class="hd"><b>${esc(c.prenom)} ${esc(c.nom)}</b><em class="p ${c.prio==='1'?'p1':''}">P${esc(c.prio||'?')}</em></span>`+
  `<span>${esc(c.produit)}</span><span>${esc([fmtDate(c.date),c.ville].filter(Boolean).join(' · '))}</span>`+
- (tag||(c.comment?`<span class="tr">${esc(c.comment.split(' | ').pop())}</span>`:''))+`</button>`}
-$('#tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b){tab=b.dataset.tab;lim=60;renderList()}};
+ (c.comment?`<span class="tr">${esc(c.comment.split(' | ').pop())}</span>`:'')+`</button>`}
+$('#tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b){tab=+b.dataset.tab;lim=60;renderList()}};
 $('#q').oninput=()=>{lim=60;renderList()};
 $('#bMore').onclick=()=>{lim+=60;renderList()};
 $('#ctList').onclick=e=>{if(e.target.closest('[data-reload]'))return loadSheet();const b=e.target.closest('.ct');if(b)openCall(b.dataset.id)};
@@ -577,15 +578,15 @@ function openCall(id,resume){if(id!==cur||ended){cur=id;S=fresh();$('#note').val
 function showCrm(){closeAll();if(ended){ended=null;cur=null;S=fresh();save()}
  document.body.classList.add('crm-mode');document.body.classList.remove('ended');renderList();window.scrollTo({top:0})}
 function randomContact(){const pid=pending&&pending.c.id;
- const pool=contacts.filter(c=>!c.treated&&!done[c.id]&&c.id!==pid&&!(ended&&c.id===ended.id));
- const fresh1=pool.filter(c=>!c.tried),L=fresh1.length?fresh1:pool;
+ const pool=contacts.filter(c=>!done[c.id]&&c.id!==pid&&!(ended&&c.id===ended.id));
+ const first=pool.filter(c=>c.statut===STATUTS[0]),L=first.length?first:pool.filter(c=>c.statut===STATUTS[1]);
  if(!L.length){toast(contacts.length?'Plus personne à appeler.':'Aucun contact chargé.');return}
  const n=L[Math.floor(Math.random()*L.length)];openCall(n.id);toast(`Au hasard : ${n.prenom} ${n.nom}`)}
 /* Fin d'appel : retour au CRM ou contact au hasard */
 function finish(c,msg){markDone();ended={id:c.id,name:`${c.prenom} ${c.nom}`,msg};cur=null;S=fresh();save();cur=c.id;render('fwd');window.scrollTo({top:0})}
 function renderEnd(dir){$('#prog').innerHTML=STEPS.map(()=>'<i class="d"></i>').join('');
  const card=$('#card');card.innerHTML=`<div class="endc"><div class="ok">${CHECK.replace('class="chkic"','')}</div><p class="q">${esc(ended.name)}</p><p class="it">${esc(ended.msg)}</p>
- <div class="go"><button data-end="crm"><span>Retour aux contacts</span><kbd>1</kbd></button><button data-end="rand" class="rec"><span>Contact au hasard</span><small>Parmi ceux à appeler</small><kbd>2</kbd></button></div></div>`;
+ <div class="go"><button data-end="crm"><span>Retour aux contacts</span><kbd>1</kbd></button><button data-end="rand" class="rec"><span>Contact au hasard</span><small>Parmi les « À appeler »</small><kbd>2</kbd></button></div></div>`;
  card.className='card';if(dir){void card.offsetWidth;card.classList.add(dir)}}
 function endChoice(k){k==='crm'?showCrm():randomContact()}
 /* Téléphone : 601225637 → 06 01 22 56 37 (le Sheet perd le 0 initial) */
@@ -613,7 +614,7 @@ $('#dObj').addEventListener('click',e=>{if(e.target.closest('[data-close]'))clos
 $('#bTip').onclick=e=>{e.stopPropagation();const t=$('#tip'),on=!t.classList.contains('on');t.classList.toggle('on',on);$('#bTip').setAttribute('aria-expanded',on)};
 document.addEventListener('click',e=>{if(!e.target.closest('#tip'))$('#tip').classList.remove('on')});
 $('#bSave').onclick=()=>saveSheet();
-$('#bMiss').onclick=()=>{if(!ended)noAnswer()};
+document.querySelectorAll('[data-quick]').forEach(b=>b.onclick=()=>{if(!ended)quick(QUICK[+b.dataset.quick])});
 $('#bReload').onclick=loadSheet;
 $('#bReset').onclick=()=>{S=fresh();$('#note').value='';render('bwd')};
 document.addEventListener('keydown',e=>{
