@@ -488,7 +488,7 @@ function render(dir){
  (n.f||[]).forEach(f=>{
   if(f.type==='chips'){const val=a[f.k];h+=`<div class="fld"><span class="lb">${f.l}</span><div class="chips">${f.opts.map(o=>`<button class="chip ${(f.multi?(val||[]).includes(o):val===o)?'on':''}" data-k="${f.k}" data-v="${esc(o)}" data-m="${f.multi?1:0}" aria-pressed="${f.multi?(val||[]).includes(o):val===o}">${esc(o)}</button>`).join('')}</div></div>`}
   else h+=`<div class="fld"><label for="f_${f.k}">${f.l}</label><input id="f_${f.k}" data-t="${f.k}" value="${esc(a[f.k]||'')}"></div>`});
- if(n.chk){const it=[['Envoyer email récap depuis Front',1],['⇒ penser à supprimer le fichier excel d\'estimation dans le mail récap',S.path.includes('p2C1')],['⇒ envoyer l\'adresse mail sur Slack à Manu pour désinscrire le prospect.',a.unsub==='OUI'],['Compléter le CRM (bouton ci-dessous)',1]].filter(x=>x[1]);
+ if(n.chk){const it=[['Envoyer email récap depuis Front',1],['⇒ penser à supprimer le fichier excel d\'estimation dans le mail récap',S.path.includes('p2C1')],['⇒ envoyer l\'adresse mail sur Slack à Manu pour désinscrire le prospect.',a.unsub==='OUI']].filter(x=>x[1]);
   h+=`<ul class="chk">${it.map(x=>`<li><label><input type="checkbox" data-chk="${esc(x[0])}" ${(S.chk||{})[x[0]]?'checked':''}> ${x[0]}</label></li>`).join('')}</ul>
   <button class="btn" id="bSave2"><span class="t">Terminer l'appel</span><kbd style="border-color:rgba(255,255,255,.6)">S</kbd></button><p class="err-msg" id="saveErr2" role="alert"></p>`}
  if(n.go)h+=`<div class="go">${n.go.map((g,i)=>{const r=g.rec&&g.rec(a);return `<button data-i="${i}" class="${r?'rec':''}"><span>${esc(g.l)}</span>${g.s||r?`<small>${esc(g.s||'')}${r?(g.s?' · ':'')+'suggéré':''}</small>`:''}<kbd>${i+1}</kbd></button>`}).join('')}</div>`;
@@ -518,10 +518,20 @@ $('#card').addEventListener('change',e=>{const k=e.target.dataset.chk;if(k!=null
 $('#card').addEventListener('input',e=>{const k=e.target.dataset.t;if(k){S.a[k]=e.target.value;renderSum();save()}});
 
 /* ---------- Réponses ---------- */
-const comParts=(st=S)=>{const a=st.a;return [a.issue,a.situation&&`Situation : ${a.situation}`,a.objInitTxt&&`Objectif initial : « ${a.objInitTxt} »`,a.objActTxt&&`Objectif actuel : « ${a.objActTxt} »`,a.idea&&`Idée : ${a.idea}`,a.unsub==='OUI'&&'Désinscription demandée',(st.chk||{})['Envoyer email récap depuis Front']&&'Email récap envoyé depuis Front',st.note].filter(Boolean)};
-function newCom(st=S){return [`Appel le ${today()}`,...comParts(st)].join('. ')}
+// Phrases écrites dans le commentaire (colonne Q), une puce par information.
+const ISSUE_TXT={'Formation offerte envoyée':'Le prospect accepte : je lui ai envoyé la formation offerte.',
+ 'Pas le bon moment, formation envoyée':'Ce n\'est pas le bon moment pour le prospect : je lui ai envoyé la formation offerte pour plus tard.',
+ 'Pas intéressé':'Le prospect n\'est pas intéressé.',
+ 'Email récap estimation envoyé':'L\'estimation l\'intéresse : je lui ai envoyé l\'email récap.',
+ 'Pas le bon moment, email récap envoyé':'Ce n\'est pas le bon moment pour le prospect : je lui ai envoyé l\'email récap pour plus tard.',
+ 'Vente en cours (compromis), email récap envoyé':'Sa vente est en cours (compromis) : je lui ai envoyé l\'email récap.',
+ 'En vente sans offre, estimation proposée':'Son bien est en vente sans offre : je lui ai proposé une estimation.',
+ 'Ne veut plus d\'immobilier':'Le prospect ne veut plus faire d\'immobilier.'};
+const dot=t=>/[.!?»]$/.test(t)?t:t+'.';
+const comParts=(st=S)=>{const a=st.a;return [a.issue&&(ISSUE_TXT[a.issue]||dot(a.issue)),a.situation&&dot(`Ce que le prospect a fait / acheté : ${a.situation}`),a.objInitTxt&&`Son objectif initial : « ${a.objInitTxt} »`,a.objActTxt&&`Son objectif actuel : « ${a.objActTxt} »`,a.idea&&dot(`Le nouveau produit qui l'aiderait : ${a.idea}`),a.unsub==='OUI'&&'Le prospect demande à être désinscrit.',(st.chk||{})['Envoyer email récap depuis Front']&&'J\'ai envoyé l\'email récap depuis Front.',...String(st.note||'').split('\n').map(x=>x.trim()).filter(Boolean).map(dot)].filter(Boolean)};
+function newCom(st=S){return [`Appel du ${today()} :`,...comParts(st).map(x=>'• '+x)].join('\n')}
 function cols(prev,st=S,c0){const a=st.a,c=c0||contact()||{};if(prev==null&&st.written!=null)prev=st.base;
- return [['Client a investi ?',a.invest||''],['A acheté un immeuble ?',a.immeuble||''],['Objectif de vie initial',a.objInit||''],['Objectif de vie actuel',a.objAct||''],['Challenges actuels',chalTxt(a)],['Solution mise en avant',a.solution||''],['Commentaires',[prev!=null?prev:c.comment,newCom(st)].filter(Boolean).join(' | ')]]}
+ return [['Client a investi ?',a.invest||''],['A acheté un immeuble ?',a.immeuble||''],['Objectif de vie initial',a.objInit||''],['Objectif de vie actuel',a.objAct||''],['Challenges actuels',chalTxt(a)],['Solution mise en avant',a.solution||''],['Commentaires',[prev!=null?prev:c.comment,newCom(st)].filter(Boolean).join('\n\n')]]}
 function renderSum(){}
 function renderFiche(){const c=contact();$('#fName').textContent=c?`${c.prenom} ${c.nom}`:'Aucun contact';
  if(!c){$('#fList').innerHTML='';return}
@@ -633,7 +643,7 @@ addEventListener('resize',()=>{const T=$('#tabs');T.classList.remove('ready');mo
 function card(c){
  return `<button class="ct" data-id="${esc(c.id)}"><span class="hd"><b>${esc(c.prenom)} ${esc(c.nom)}</b><em class="p ${c.prio==='1'?'p1':''}">P${esc(c.prio||'?')}</em></span>`+
  `<span>${esc(c.produit)}</span><span>${esc([fmtDate(c.date),c.ville].filter(Boolean).join(' · '))}</span>`+
- (c.comment?`<span class="tr">${esc(c.comment.split(' | ').pop())}</span>`:'')+`</button>`}
+ (c.comment?`<span class="tr">${esc(c.comment.split(/\n\s*\n| \| /).pop())}</span>`:'')+`</button>`}
 $('#tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b){tab=+b.dataset.tab;lim=60;renderList()}};
 $('#q').oninput=()=>{lim=60;renderList()};
 $('#bMore').onclick=()=>{lim+=60;renderList()};

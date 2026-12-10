@@ -2,9 +2,9 @@ import { sheets, sheetId, tab, cell, readCheckedRow, joinComment, sendError, onl
 
 // Issues rapides d'un appel : statut écrit en R, ligne ajoutée au commentaire en Q.
 const LINES = {
-  "N'a pas décroché": (d) => `Appel le ${d} sans réponse`,
-  'Indisponible pour échanger': (d) => `Appel le ${d} : indisponible pour échanger`,
-  'Numéro incorrect': (d) => `Appel le ${d} : numéro incorrect`,
+  "N'a pas décroché": (d) => `Appel du ${d} :\n• Le prospect n'a pas décroché.`,
+  'Indisponible pour échanger': (d) => `Appel du ${d} :\n• Le prospect n'était pas disponible pour échanger.`,
+  'Numéro incorrect': (d) => `Appel du ${d} :\n• Le numéro est incorrect.`,
 };
 const parisDate = () =>
   new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', day: '2-digit', month: '2-digit', year: '2-digit' }).format(new Date());
