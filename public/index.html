@@ -27,7 +27,7 @@ kbd{font:500 12px/16px Geist,sans-serif;border:1px solid currentColor;border-rad
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
-<body>
+<body class="crm-mode">
 
 <style>
 .top{display:flex;align-items:center;gap:12px;padding:8px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:6;background:var(--bg);min-height:56px}
@@ -36,8 +36,6 @@ kbd{font:500 12px/16px Geist,sans-serif;border:1px solid currentColor;border-rad
 .who a{color:var(--cob);text-decoration:none;font-weight:500}
 .tb{border:1px solid var(--line);background:var(--bg);border-radius:var(--r-sm);min-height:40px;padding:8px 12px;font-size:14px;line-height:20px;font-weight:500;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .tb:hover{background:var(--zone)}.tb:active{transform:translateY(1px)}
-.tb.q{display:none}
-@media(max-width:1099px){.tb.q{display:inline-flex}}
 .tb .sm{display:none}
 @media(max-width:600px){.tb .lbl{display:none}.tb .sm{display:inline}.tb kbd{display:none}.top{gap:8px;padding:8px 12px}}
 .tip{position:relative}
@@ -48,55 +46,70 @@ kbd{font:500 12px/16px Geist,sans-serif;border:1px solid currentColor;border-rad
 .prog i.d{background:color-mix(in srgb,var(--cob) 40%,var(--line))}.prog i.o{background:var(--cob)}
 </style>
 <header class="top">
-  <button class="tb q" id="bQueue" aria-label="File d'appels"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span class="lbl">File</span></button>
-  <div class="who"><b id="cName">Aucun contact</b><span class="cap" id="cMeta">Choisis une personne dans la file</span></div>
+  <button class="tb" id="bCrm" aria-label="Retour aux contacts"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m15 18-6-6 6-6"/></svg><span class="lbl">Contacts</span></button>
+  <div class="who"><b id="cName">Aucun contact</b><span class="cap" id="cMeta"></span></div>
   <div class="tip" id="tip"><button class="tb" id="bTip" aria-expanded="false" aria-label="Règle d'or"><span aria-hidden="true">80 %</span><span class="lbl">Règle d'or</span></button>
     <div class="tip-pop" role="tooltip"><b>Règle d'or :</b> le client parle 80 % du temps. On relance, on ne présente pas.<br><b>Durée :</b> 15 à 20 minutes – ton détendu, vouvoiement.</div></div>
-  <button class="tb" id="bMiss" title="Noter « sans réponse » et passer au suivant"><span class="lbl">Sans réponse</span><span class="sm" aria-hidden="true">NRP</span></button>
+  <button class="tb" id="bMiss" title="Noter « sans réponse » pour ce contact"><span class="lbl">Sans réponse</span><span class="sm" aria-hidden="true">NRP</span></button>
   <button class="tb" id="bObj" aria-label="Objections"><svg class="sm" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg><span class="lbl">Objections</span><kbd>O</kbd></button>
 </header>
 <div class="prog" id="prog" aria-hidden="true"></div>
 
 <style>
-.app{display:grid;grid-template-columns:300px minmax(0,1fr) 300px;gap:0;max-width:1440px;margin:0 auto;min-height:calc(100vh - 60px)}
-@media(max-width:1099px){.app{grid-template-columns:minmax(0,1fr) 300px}}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:0;max-width:1200px;margin:0 auto;min-height:calc(100vh - 60px)}
 @media(max-width:899px){.app{grid-template-columns:minmax(0,1fr)}}
-.queue{border-right:1px solid var(--line);padding:16px;display:flex;flex-direction:column;gap:12px;position:sticky;top:60px;height:calc(100vh - 60px);overflow:auto}
-@media(max-width:1099px){.queue{position:fixed;inset:0 auto 0 0;top:0;height:100%;width:min(360px,92vw);background:var(--bg);z-index:12;border-right:1px solid var(--line);transform:translateX(-102%);transition:transform 350ms var(--ease)}
- .queue.on{transform:none;transition-duration:400ms}}
-.qhead{display:flex;align-items:center;gap:8px}
+body.crm-mode .top,body.crm-mode .prog,body.crm-mode .app{display:none}
+body:not(.crm-mode) .crm{display:none}
+body.ended .ans{display:none}
+body.ended .app{grid-template-columns:minmax(0,1fr)}
+.crm{max-width:1200px;margin:0 auto;padding:24px clamp(16px,3vw,40px) 40px;display:flex;flex-direction:column;gap:16px}
+.crmh{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.crmh h1{margin:0;font-size:30px;line-height:36px;font-weight:600}
+.crmh .btn{width:auto;padding:8px 16px}
+.crmbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0}
+.crmbar .seg{flex:0 1 360px}
+.crmbar input{flex:1 1 220px;width:auto;min-height:44px}
 .seg{display:flex;flex:1;background:var(--zone);border-radius:var(--r-md);padding:4px;gap:4px}
 .seg button{flex:1;border:0;background:none;border-radius:var(--r-sm);min-height:36px;font-size:14px;line-height:20px;font-weight:500;color:var(--mute);transition:background 250ms var(--ease),color 250ms var(--ease)}
 .seg button.on{background:var(--bg);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
 .icob{border:1px solid var(--line);background:none;border-radius:var(--r-sm);width:44px;height:44px;display:grid;place-items:center;flex:none}
 .icob:hover{background:var(--zone)}
-.stat{font-size:14px;line-height:20px;color:var(--mute)}
+.stat{font-size:14px;line-height:20px;color:var(--mute);margin:4px 0 0}
 .stat.err{color:var(--red)}
-.list{display:flex;flex-direction:column;gap:4px;margin:0 -8px}
-.ct{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;text-align:left;border:0;background:none;border-radius:var(--r-md);padding:8px 12px;min-height:56px;transition:background 150ms ease-out}
-.ct:hover{background:var(--zone)}
-.ct.sel{background:var(--cobz)}
-.ct b{font-weight:500;font-size:16px;line-height:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ct .p{font-size:12px;line-height:16px;font-weight:600;color:var(--mute);align-self:center}
-.ct .p.p1{color:var(--red)}
-.ct span{grid-column:1/-1;font-size:14px;line-height:20px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ct .tr{color:var(--mute);font-size:12px;line-height:16px}
-.sk{height:56px;border-radius:var(--r-md);background:linear-gradient(90deg,var(--zone) 0,var(--line) 50%,var(--zone) 100%);background-size:200% 100%;animation:sh 1.2s linear infinite;margin:0 8px}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.ct{display:flex;flex-direction:column;gap:4px;text-align:left;border:1px solid var(--line);background:var(--bg);border-radius:var(--r-lg);padding:16px;min-height:132px;transition:border-color 150ms ease-out,box-shadow 150ms ease-out,transform 150ms ease-out}
+.ct:hover{border-color:color-mix(in srgb,var(--cob) 50%,var(--line));box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.ct:active{transform:scale(.99)}
+.ct .hd{display:flex;align-items:center;gap:8px;color:var(--ink)}
+.ct b{flex:1;font-weight:600;font-size:16px;line-height:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ct .p{font-style:normal;font-size:12px;line-height:16px;font-weight:600;color:var(--mute);border:1px solid var(--line);border-radius:4px;padding:0 6px}
+.ct .p.p1{color:var(--red);border-color:color-mix(in srgb,var(--red) 40%,transparent)}
+.ct span{font-size:14px;line-height:20px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ct .tr{margin-top:auto;padding-top:8px;font-size:12px;line-height:16px;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.ct .tag{align-self:flex-start;margin-top:auto;font-size:12px;line-height:16px;font-weight:600;border-radius:4px;padding:2px 6px;background:var(--cobz);color:var(--cob)}
+.ct .tag.ok{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}
+.sk{height:132px;border-radius:var(--r-lg);background:linear-gradient(90deg,var(--zone) 0,var(--line) 50%,var(--zone) 100%);background-size:200% 100%;animation:sh 1.2s linear infinite}
 @keyframes sh{to{background-position:-200% 0}}
-.empty{padding:24px 8px;text-align:center;font-size:14px;line-height:20px;color:var(--mute)}
-.empty button{margin-top:8px}
-.imp summary{font-size:14px;line-height:20px;color:var(--mute);cursor:pointer;padding:8px 0}
+.empty{grid-column:1/-1;padding:48px 8px;text-align:center;font-size:14px;line-height:20px;color:var(--mute)}
+.empty button{margin-top:8px;width:auto;padding:8px 16px}
+.more{align-self:center;width:auto!important;padding:8px 24px!important}
+.endc{text-align:center;padding:48px 0 0}
+.endc .ok{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;margin:0 auto 16px;background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}
+.endc .ok svg{width:28px;height:28px}
+.endc .q{color:var(--ink)}
+.endc .go{text-align:left}
 .scrim{position:fixed;inset:0;background:rgba(10,12,18,.4);z-index:11;opacity:0;pointer-events:none;transition:opacity 350ms var(--ease)}
 .scrim.on{opacity:1;pointer-events:auto;transition-duration:400ms}
 </style>
-<div class="app">
-<aside class="queue" id="queue" aria-label="File d'appels">
-  <div class="qhead"><div class="seg" id="tabs"></div><button class="icob" id="bReload" aria-label="Recharger le Sheet" title="Recharger le Sheet"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg></button></div>
-  <input id="q" placeholder="Rechercher un nom, une ville…" aria-label="Rechercher">
-  <p class="stat" id="stat" role="status">Connexion au Google Sheet…</p>
-  <div class="list" id="ctList"></div>
-</aside>
+<section class="crm" id="crm" aria-label="Contacts">
+  <div class="crmh"><div><h1>Contacts</h1><p class="stat" id="stat" role="status">Connexion au Google Sheet…</p></div>
+    <button class="btn" id="bRand">Contact au hasard <kbd style="border-color:rgba(255,255,255,.6)">H</kbd></button></div>
+  <div class="crmbar"><div class="seg" id="tabs"></div><input id="q" placeholder="Rechercher un nom, une ville, un produit…" aria-label="Rechercher"><button class="icob" id="bReload" aria-label="Recharger le Sheet" title="Recharger le Sheet"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg></button></div>
+  <div class="gal" id="ctList"></div>
+  <button class="btn alt more" id="bMore" hidden></button>
+</section>
 <div class="scrim" id="scrim"></div>
+<div class="app">
 
 <style>
 .stage{padding:24px clamp(16px,3vw,40px) 40px;max-width:760px;width:100%;margin:0 auto}
@@ -371,7 +384,7 @@ const OBJS=[['« C\'est trop risqué. »','« C\'est quoi qui te fait peur, pré
 $('#obList').innerHTML=OBJS.map(o=>`<div class="ob"><b>${esc(o[0])}</b>${esc(o[1])}</div>`).join('');
 
 /* ---------- État ---------- */
-let live=false,loading=true,tab='todo',contacts=[],pending=null;
+let live=false,loading=true,tab='todo',contacts=[],pending=null,ended=null,lim=60,booted=false;
 let done=LS.get('baro.done',{}),cur=LS.get('baro.cur',null);
 let S=LS.get('baro.state',null);
 const fresh=()=>({path:['intro'],a:{},note:'',fold:{},tick:{}});
@@ -396,6 +409,8 @@ const CHEV='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="
 /* ---------- Carte ---------- */
 const curId=()=>S.path[S.path.length-1];
 function render(dir){
+ document.body.classList.toggle('ended',!!ended);
+ if(ended)return renderEnd(dir);
  const id=curId(),n=N[id],a=S.a;
  if(n.set)Object.assign(a,n.set);
  (n.f||[]).forEach(f=>{if(f.def&&a[f.k]==null)a[f.k]=f.def(a)});
@@ -427,6 +442,7 @@ function goTo(to){S.path.push(to);render('fwd');window.scrollTo({top:0,behavior:
 function back(){if(S.path.length>1){S.path.pop();render('bwd')}}
 $('#card').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.end)return endChoice(b.dataset.end);
  const id=curId(),n=N[id];
  if(b.id==='bBack')return back();
  if(b.dataset.s!=null){const fk=id+':'+b.dataset.s;S.fold[fk]=!S.fold[fk];b.parentNode.classList.toggle('fold',S.fold[fk]);b.setAttribute('aria-expanded',!S.fold[fk]);save();return}
@@ -475,7 +491,9 @@ async function loadSheet(){loading=true;renderList();setStat('Lecture du Google 
   setStat(`Synchronisé avec le Sheet à ${String(t.getHours()).padStart(2,'0')}h${String(t.getMinutes()).padStart(2,'0')}`);
   if(cur&&!contact())cur=null;
  }catch(e){live=false;setStat(errMsg(e),1)}
- loading=false;renderList();head();render();}
+ loading=false;renderList();
+ if(!booted){booted=true;if(live&&cur&&contact())return openCall(cur,true)}
+ if(!document.body.classList.contains('crm-mode')){head();render()}}
 let busy=false;
 const CHECK='<svg class="chkic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
 async function saveSheet(btn,errEl){const c=contact();btn=btn||$('#bSave');errEl=errEl||$('#saveErr');
@@ -487,7 +505,7 @@ async function saveSheet(btn,errEl){const c=contact();btn=btn||$('#bSave');errEl
   const d=await api('save',{row:c.row,email:c.email,prenom:c.prenom,values:v,comment:newCom()});
   c.comment=d.comment;c.treated=true;c.tried=false;markDone();renderList();
   btn.classList.add('okd');t.innerHTML=CHECK+' Enregistré';requestAnimationFrame(()=>t.querySelector('.chkic').classList.add('in'));
-  setTimeout(()=>{busy=false;btn.disabled=false;nextContact(`Ligne ${c.row} enregistrée.`)},900);return;
+  setTimeout(()=>{busy=false;btn.disabled=false;finish(c,`Ligne ${c.row} enregistrée dans le Sheet.`)},900);return;
  }catch(e){t.textContent=lbl;
   fail(btn,errEl,uncertain(e)?`Résultat incertain. Vérifie la ligne ${c.row} dans le Sheet avant de réessayer.`:errMsg(e))}
  btn.disabled=false;busy=false}
@@ -498,57 +516,81 @@ function noAnswer(){const c=contact();if(!c){toast('Choisis d\'abord la personne
  if(pending)flushPending();
  const line=`Appel le ${today()} sans réponse`;
  pending={c,line,timer:setTimeout(flushPending,5000)};
- nextContact();
- toast(`Sans réponse noté pour ${c.prenom} ${c.nom}`,{label:'Annuler',fn:()=>{clearTimeout(pending.timer);const p=pending;pending=null;pick(p.c.id);toast('Annulé, rien n\'a été écrit')}},5000)}
+ finish(c,'« Sans réponse » noté. Il sera écrit dans le Sheet dans 5 secondes.');
+ toast(`Sans réponse noté pour ${c.prenom} ${c.nom}`,{label:'Annuler',fn:()=>{clearTimeout(pending.timer);const p=pending;pending=null;openCall(p.c.id);toast('Annulé, rien n\'a été écrit')}},5000)}
 async function flushPending(){const p=pending;if(!p)return;pending=null;clearTimeout(p.timer);const c=p.c;
  if(!live){toast(`${c.prenom} ${c.nom} : Sheet non chargé, « sans réponse » n'a pas été écrit`,null,5000);return}
  try{const d=await api('no-answer',{row:c.row,email:c.email,prenom:c.prenom});
   c.comment=d.comment;c.tried=true;done[c.id]=1;LS.set('baro.done',done);renderList();
  }catch(e){toast(e.status===409?`${c.prenom} ${c.nom} : la ligne a changé, rien n'a été écrit`:uncertain(e)?`${c.prenom} ${c.nom} : résultat incertain. Vérifie la ligne ${c.row} dans le Sheet avant de réessayer.`:`${c.prenom} ${c.nom} : ${errMsg(e)}`,null,5000)}}
 
-/* ---------- File d'appels ---------- */
+/* ---------- CRM (galerie) ---------- */
 const order=(x,y)=>(x.tried-y.tried)||(x.prio||'9').localeCompare(y.prio||'9')||(x.row||0)-(y.row||0);
 function renderList(){
  const todo=contacts.filter(c=>!c.treated),fait=contacts.filter(c=>c.treated);
  $('#tabs').innerHTML=[['todo',`À appeler · ${todo.length}`],['done',`Traités · ${fait.length}`]].map(([k,l])=>`<button class="${tab===k?'on':''}" data-tab="${k}" aria-pressed="${tab===k}">${l}</button>`).join('');
- if(loading&&!contacts.length){$('#ctList').innerHTML='<div class="sk"></div>'.repeat(6);return}
+ const more=$('#bMore');more.hidden=true;
+ if(loading&&!contacts.length){$('#ctList').innerHTML='<div class="sk"></div>'.repeat(9);return}
  const q=$('#q').value.toLowerCase().trim();
- const L=(tab==='todo'?todo:fait).filter(c=>!q||[c.prenom,c.nom,c.ville,c.produit].join(' ').toLowerCase().includes(q)).sort(order);
+ const L=(tab==='todo'?todo:fait).filter(c=>!q||[c.prenom,c.nom,c.ville,c.produit,c.tel,c.email].join(' ').toLowerCase().includes(q)).sort(order);
  let empty='';
- if(!contacts.length)empty='<div class="empty">Aucun contact chargé.<br>Recharge le Sheet.</div>';
+ if(!contacts.length)empty='<div class="empty">Aucun contact chargé.<br><button class="btn alt" data-reload>Recharger le Sheet</button></div>';
  else if(q&&!L.length)empty=`<div class="empty">Personne ne correspond à « ${esc(q)} ».</div>`;
  else if(tab==='todo'&&!L.length)empty='<div class="empty">Tous les contacts sont traités.<br><button class="btn alt" data-reload>Recharger le Sheet</button></div>';
  else if(!L.length)empty='<div class="empty">Aucun contact traité pour l\'instant.</div>';
- $('#ctList').innerHTML=empty||L.map(c=>`<button class="ct ${c.id===cur?'sel':''}" data-id="${esc(c.id)}"><b>${esc(c.prenom)} ${esc(c.nom)}</b><em class="p ${c.prio==='1'?'p1':''}">P${esc(c.prio||'?')}</em><span>${esc(c.produit)} · ${esc(fmtDate(c.date))}</span>${c.tried&&c.comment?`<span class="tr">${esc(c.comment.split(' | ').pop())}</span>`:''}</button>`).join('')}
-$('#tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b){tab=b.dataset.tab;renderList()}};
-$('#q').oninput=renderList;
-$('#ctList').onclick=e=>{if(e.target.closest('[data-reload]'))return loadSheet();const b=e.target.closest('.ct');if(b){pick(b.dataset.id);closeAll()}};
-function pick(id){cur=id;S=fresh();$('#note').value='';head();render('fwd');renderList();window.scrollTo({top:0})}
+ $('#ctList').innerHTML=empty||L.slice(0,lim).map(card).join('');
+ if(!empty&&L.length>lim){more.hidden=false;more.textContent=`Afficher plus (${L.length-lim} restants)`}}
+function card(c){const tag=c.id===cur?'<i class="tag">En cours</i>':done[c.id]&&!c.treated?'<i class="tag ok">Appelé aujourd\'hui</i>':'';
+ return `<button class="ct" data-id="${esc(c.id)}"><span class="hd"><b>${esc(c.prenom)} ${esc(c.nom)}</b><em class="p ${c.prio==='1'?'p1':''}">P${esc(c.prio||'?')}</em></span>`+
+ `<span>${esc(c.produit)}</span><span>${esc([fmtDate(c.date),c.ville].filter(Boolean).join(' · '))}</span>`+
+ (tag||(c.comment?`<span class="tr">${esc(c.comment.split(' | ').pop())}</span>`:''))+`</button>`}
+$('#tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b){tab=b.dataset.tab;lim=60;renderList()}};
+$('#q').oninput=()=>{lim=60;renderList()};
+$('#bMore').onclick=()=>{lim+=60;renderList()};
+$('#ctList').onclick=e=>{if(e.target.closest('[data-reload]'))return loadSheet();const b=e.target.closest('.ct');if(b)openCall(b.dataset.id)};
+
+/* ---------- Navigation CRM ↔ appel ---------- */
+function openCall(id,resume){if(id!==cur||ended){cur=id;S=fresh();$('#note').value=''}else if(!resume&&!N[curId()])S=fresh();
+ ended=null;closeAll();document.body.classList.remove('crm-mode');head();render('fwd');window.scrollTo({top:0})}
+function showCrm(){closeAll();if(ended){ended=null;cur=null;S=fresh();save()}
+ document.body.classList.add('crm-mode');document.body.classList.remove('ended');renderList();window.scrollTo({top:0})}
+function randomContact(){const pid=pending&&pending.c.id;
+ const pool=contacts.filter(c=>!c.treated&&!done[c.id]&&c.id!==pid&&!(ended&&c.id===ended.id));
+ const fresh1=pool.filter(c=>!c.tried),L=fresh1.length?fresh1:pool;
+ if(!L.length){toast(contacts.length?'Plus personne à appeler.':'Aucun contact chargé.');return}
+ const n=L[Math.floor(Math.random()*L.length)];openCall(n.id);toast(`Au hasard : ${n.prenom} ${n.nom}`)}
+/* Fin d'appel : retour au CRM ou contact au hasard */
+function finish(c,msg){markDone();ended={id:c.id,name:`${c.prenom} ${c.nom}`,msg};cur=null;S=fresh();save();cur=c.id;render('fwd');window.scrollTo({top:0})}
+function renderEnd(dir){$('#prog').innerHTML=STEPS.map(()=>'<i class="d"></i>').join('');
+ const card=$('#card');card.innerHTML=`<div class="endc"><div class="ok">${CHECK.replace('class="chkic"','')}</div><p class="q">${esc(ended.name)}</p><p class="it">${esc(ended.msg)}</p>
+ <div class="go"><button data-end="crm"><span>Retour aux contacts</span><kbd>1</kbd></button><button data-end="rand" class="rec"><span>Contact au hasard</span><small>Parmi ceux à appeler</small><kbd>2</kbd></button></div></div>`;
+ card.className='card';if(dir){void card.offsetWidth;card.classList.add(dir)}}
+function endChoice(k){k==='crm'?showCrm():randomContact()}
 function head(){const c=contact();$('#cName').textContent=c?`${c.prenom} ${c.nom}`:'Aucun contact';
- $('#cMeta').textContent=c?[c.tel,c.ville,c.prio&&'P'+c.prio,c.row&&'ligne '+c.row].filter(Boolean).join(' · '):'Choisis une personne dans la file';
+ $('#cMeta').textContent=c?[c.tel,c.ville,c.prio&&'P'+c.prio,c.row&&'ligne '+c.row].filter(Boolean).join(' · '):'';
  const s=$('#bSave');s.classList.remove('okd');s.querySelector('.t').textContent='Enregistrer dans le Sheet';
  $('#saveErr').classList.remove('on')}
-function nextContact(msg){markDone();const pid=pending&&pending.c.id;
- const n=contacts.filter(c=>!c.treated&&!done[c.id]&&c.id!==cur&&c.id!==pid).sort(order)[0];
- if(n){pick(n.id);if(msg)toast(`${msg} Suivant : ${n.prenom} ${n.nom}`)}else{cur=null;S=fresh();head();render();if(msg)toast(`${msg} Plus personne à appeler.`)}}
 
 /* ---------- Panneaux, raccourcis ---------- */
 const scrim=$('#scrim');
 function openPanel(el){closeAll();el.classList.add('on');scrim.classList.add('on')}
-function closeAll(){['#queue','#dObj'].forEach(s=>$(s).classList.remove('on'));scrim.classList.remove('on');$('#tip').classList.remove('on');$('#bTip').setAttribute('aria-expanded','false')}
+function closeAll(){['#dObj'].forEach(s=>$(s).classList.remove('on'));scrim.classList.remove('on');$('#tip').classList.remove('on');$('#bTip').setAttribute('aria-expanded','false')}
 scrim.onclick=closeAll;
-$('#bQueue').onclick=()=>openPanel($('#queue'));
+$('#bCrm').onclick=showCrm;
+$('#bRand').onclick=randomContact;
 $('#bObj').onclick=()=>openPanel($('#dObj'));
 $('#dObj').addEventListener('click',e=>{if(e.target.closest('[data-close]'))closeAll()});
 $('#bTip').onclick=e=>{e.stopPropagation();const t=$('#tip'),on=!t.classList.contains('on');t.classList.toggle('on',on);$('#bTip').setAttribute('aria-expanded',on)};
 document.addEventListener('click',e=>{if(!e.target.closest('#tip'))$('#tip').classList.remove('on')});
 $('#bSave').onclick=()=>saveSheet();
-$('#bMiss').onclick=noAnswer;
+$('#bMiss').onclick=()=>{if(!ended)noAnswer()};
 $('#bReload').onclick=loadSheet;
 $('#bReset').onclick=()=>{S=fresh();$('#note').value='';render('bwd')};
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'){closeAll();return}
  if(e.metaKey||e.ctrlKey||e.altKey||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return;
+ if(document.body.classList.contains('crm-mode')){if(e.key==='h'||e.key==='H'){e.preventDefault();randomContact()}return}
+ if(ended){if(e.key==='1'){e.preventDefault();showCrm()}else if(e.key==='2'){e.preventDefault();randomContact()}return}
  const n=N[curId()];
  if(/^[1-9]$/.test(e.key)&&n.go&&n.go[+e.key-1]){e.preventDefault();const g=n.go[+e.key-1];if(g.set)Object.assign(S.a,g.set);goTo(g.to)}
  else if(e.key==='Enter'&&n.go&&n.go.length===1&&e.target===document.body){e.preventDefault();goTo(n.go[0].to)}
@@ -557,7 +599,7 @@ document.addEventListener('keydown',e=>{
  else if(e.key==='o'||e.key==='O'){e.preventDefault();openPanel($('#dObj'))}
 });
 
-head();render();renderList();loadSheet();
+renderList();loadSheet();
 
 }
 </script>
