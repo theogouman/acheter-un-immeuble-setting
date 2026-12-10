@@ -1,7 +1,7 @@
-import { sheets, sheetId, tab, cell, checkCode, sendError, onlyMethod } from '../lib/sheets.js';
+import { sheets, sheetId, tab, cell, sendError, onlyMethod } from '../lib/sheets.js';
 
 export default async function handler(req, res) {
-  if (!onlyMethod(req, res, 'GET') || !checkCode(req, res)) return;
+  if (!onlyMethod(req, res, 'GET')) return;
   try {
     const r = await sheets().spreadsheets.values.get({ spreadsheetId: sheetId(), range: `${tab()}!A1:Q` });
     const rows = r.data.values || [];

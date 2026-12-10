@@ -1,10 +1,10 @@
-import { sheets, sheetId, tab, cell, checkCode, readCheckedRow, joinComment, sendError, onlyMethod } from '../lib/sheets.js';
+import { sheets, sheetId, tab, cell, readCheckedRow, joinComment, sendError, onlyMethod } from '../lib/sheets.js';
 
 const parisDate = () =>
   new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', day: '2-digit', month: '2-digit', year: '2-digit' }).format(new Date());
 
 export default async function handler(req, res) {
-  if (!onlyMethod(req, res, 'POST') || !checkCode(req, res)) return;
+  if (!onlyMethod(req, res, 'POST')) return;
   const body = req.body || {};
   try {
     const cur = await readCheckedRow(body, res);

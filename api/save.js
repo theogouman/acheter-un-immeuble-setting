@@ -1,7 +1,7 @@
-import { sheets, sheetId, tab, cell, checkCode, readCheckedRow, joinComment, sendError, onlyMethod } from '../lib/sheets.js';
+import { sheets, sheetId, tab, cell, readCheckedRow, joinComment, sendError, onlyMethod } from '../lib/sheets.js';
 
 export default async function handler(req, res) {
-  if (!onlyMethod(req, res, 'POST') || !checkCode(req, res)) return;
+  if (!onlyMethod(req, res, 'POST')) return;
   const body = req.body || {};
   const values = body.values;
   if (!Array.isArray(values) || values.length !== 6 || !values.every((v) => v === null || typeof v === 'string'))
