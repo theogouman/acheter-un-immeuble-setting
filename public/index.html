@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <title>Baromètre – guide d'appel</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -318,8 +320,8 @@ const RECO=a=>(a.p1v||(a.invest==='OUI'?'Pour ceux qui ont investi:':'Pour ceux 
 
 const N={
 intro:{st:0,t:'1. Briser la glace',b:[
- {t:'say',x:'« Bonjour {prenom}, c\'est {setter} d\'Acheter-un-immeuble, la formation en immobilier que vous avez suivie en {date}. Simon & Manu ont décidé de lancer le Baromètre de l\'Investisseur. On appelle les anciens élèves pour savoir ce que chacun est devenu: qui a acheté, qui est en cours, qui a mis le projet en pause… Ca prend quelques minutes. Vous avez un moment?'},
- {t:'q',x:'“Alors, racontez-moi : depuis la formation, vous en êtes où niveau immobilier ?”'},
+ {t:'say',x:'« Bonjour {prenom} c’est Carla d’acheter un immeuble, vous savez la formation en immobilier que vous avez suivi avec Simon et Manu ? Je vous appelle parce qu’on a décidé de lancer le baromètre de l’investisseur.\nC’est-à-dire qu’on appelle les anciens élèves pour savoir ce que chacun est devenu.'},
+ {t:'q',x:'« Et du coup je me demandais depuis la formation vous en êtes où au niveau immobilier ? »'},
  {t:'rel',h:'Relances possibles :',i:['“Ah bon, pourquoi?”','“Selon vous, qu\'est-ce qui a fait que vous n\'avez pas réussi à mettre en pratique”?']},
  {t:'q',x:'“Vous avez acheté un immeuble?”'},
  {t:'rel',h:'Relances possibles :',i:['“Ah ok. Vous avez acheté quoi”?']}],
@@ -477,7 +479,7 @@ function render(dir){
  let h=`<div class="crumb">${S.path.length>1?`<button class="back" id="bBack"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m15 18-6-6 6-6"/></svg>Retour <kbd>←</kbd></button>`:''}<span class="cap">Étape ${st+1} sur 6</span></div>`;
  h+=`<h2>${esc(n.t)}</h2>`+(n.sub?`<p class="sub">${esc(n.sub)}</p>`:'');
  (n.b||[]).forEach((bl,bi)=>{const x=typeof bl.x==='function'?bl.x(a):bl.x;
-  if(bl.t==='say'){const html=fill(x,a),fk=id+':'+bi;h+=`<div class="say ${S.fold[fk]?'fold':''}"><button data-s="${bi}" aria-expanded="${!S.fold[fk]}" data-peek="${esc(plain(html))}">À dire ${CHEV}</button><div>${html}</div></div>`}
+  if(bl.t==='say'){const html=fill(x,a).replace(/\n/g,'<br><br>'),fk=id+':'+bi;h+=`<div class="say ${S.fold[fk]?'fold':''}"><button data-s="${bi}" aria-expanded="${!S.fold[fk]}" data-peek="${esc(plain(html.replace(/<br><br>/g,' ')))}">À dire ${CHEV}</button><div>${html}</div></div>`}
   else if(bl.t==='q')h+=`<p class="q">${fill(x,a)}</p>`;
   else if(bl.t==='hl')h+=`<p class="hl"><mark>${esc(x)}</mark></p>`;
   else if(bl.t==='it')h+=`<p class="it">${esc(x)}</p>`;
