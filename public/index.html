@@ -455,6 +455,8 @@ const save=()=>{LS.set('baro.state',S);LS.set('baro.cur',cur);schedule()};
 const MOIS=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 function fmtDate(s){s=String(s||'').trim();const m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);if(!m)return s;
  let y=+m[3];y=y<100?2000+y:y;let mo=+m[1],d=+m[2];if(mo>12){[mo,d]=[d,mo]}return `${MOIS[mo-1]} ${y}`}
+function fmtDay(s){s=String(s||'').trim();const m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);if(!m)return s;
+ let y=+m[3];y=y<100?2000+y:y;let mo=+m[1],d=+m[2];if(mo>12){[mo,d]=[d,mo]}return `${d===1?'1er':d} ${MOIS[mo-1]} ${y}`}
 const today=()=>{const d=new Date();return `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${String(d.getFullYear()).slice(2)}`};
 const objTxt=a=>a.objInitTxt||a.objInit||'';
 const chalTxt=a=>[...(a.chal||[]),a.chalTxt].filter(Boolean).join(', ');
@@ -539,7 +541,7 @@ function renderFiche(){const c=contact();$('#fName').textContent=c?`${c.prenom} 
  if(!c){$('#fList').innerHTML='';return}
  const t=fmtTel(c.tel),m=String(c.montant||'').trim(),mt=/^\d+([.,]\d+)?$/.test(m)?`${m.replace('.',',')} € HT`:m;
  const cp=(v,raw,lab)=>v?`<button class="tel" data-copy="${esc(raw)}" data-lab="${lab}" title="Copier"><span>${esc(v)}</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${COPY_IC}</svg></button>`:'';
- const rows=[['Téléphone',cp(t.txt,t.raw,'Numéro copié')],['Email',cp(c.email,c.email,'Email copié')],['Ville',esc(c.ville)],['Offre suivie',esc(c.produit)],['Montant',esc(mt)]];
+ const rows=[['Téléphone',cp(t.txt,t.raw,'Numéro copié')],['Email',cp(c.email,c.email,'Email copié')],['Ville',esc(c.ville)],['Client depuis le',esc(fmtDay(c.date))],['Offre suivie',esc(c.produit)],['Montant',esc(mt)]];
  $('#fList').innerHTML=rows.map(([k,v])=>`<div><dt>${k}</dt><dd class="${v?'':'none'}">${v||'Non renseigné'}</dd></div>`).join('')}
 $('#fList').addEventListener('click',e=>{const b=e.target.closest('[data-copy]');if(!b)return;copy(b.dataset.copy,b.dataset.lab);
  const ic=b.querySelector('svg');b.classList.add('ok');ic.innerHTML=OK_IC;setTimeout(()=>{b.classList.remove('ok');ic.innerHTML=COPY_IC},1400)});
